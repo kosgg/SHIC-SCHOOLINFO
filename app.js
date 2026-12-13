@@ -90,6 +90,15 @@
     button.dataset.nodeId = node.id;
     button.setAttribute("aria-label", node.title + " 정보 열기");
 
+    const nodeShape = document.createElement("img");
+    nodeShape.className = "node-shape-art";
+    nodeShape.alt = "";
+    nodeShape.setAttribute("aria-hidden", "true");
+    nodeShape.src = node.kind === "category" && node.parentId === "home"
+      ? "assets/source-elements/transparent/crown-node.png"
+      : "assets/source-elements/transparent/oval-node.png";
+    button.appendChild(nodeShape);
+
     if (smallLabel) {
       const mark = document.createElement("span");
       mark.className = "node-mark";
@@ -267,7 +276,7 @@
       if (!children.length) return;
       const parentPoint = positions.get(parent.id);
       const distance = parent.id === "home" ? 295 : (parent.kind === "category" ? 255 : 225);
-      const siblingGap = 190;
+      const siblingGap = 220;
       children.forEach(function (child, index) {
         const angle = parent.id === "home"
           ? (child.branchAngle == null ? -Math.PI / 2 : child.branchAngle)
@@ -345,9 +354,10 @@
     mobileHome.type = "button";
     mobileHome.className = "mobile-home-node map-node";
     mobileHome.dataset.nodeId = "home";
-    const mobileHomeMark = document.createElement("span");
+    const mobileHomeMark = document.createElement("img");
     mobileHomeMark.className = "mobile-home-mark";
-    mobileHomeMark.textContent = "S";
+    mobileHomeMark.src = "assets/source-elements/transparent/wiki-diamond.png";
+    mobileHomeMark.alt = "";
     const mobileHomeCopy = document.createElement("span");
     mobileHomeCopy.className = "mobile-home-copy";
     const mobileHomeTitle = document.createElement("strong");
@@ -388,12 +398,17 @@
     button.type = "button";
     button.className = "mobile-topic-node map-node";
     button.dataset.nodeId = node.id;
+    const nodeShape = document.createElement("img");
+    nodeShape.className = "node-shape-art";
+    nodeShape.src = "assets/source-elements/transparent/oval-node.png";
+    nodeShape.alt = "";
+    nodeShape.setAttribute("aria-hidden", "true");
     const title = document.createElement("span");
     title.textContent = node.title;
     const arrow = document.createElement("span");
     arrow.setAttribute("aria-hidden", "true");
     arrow.textContent = "↗";
-    button.append(title);
+    button.append(nodeShape, title);
     const childCount = getNodeChildren(node).length;
     if (childCount) {
       const count = document.createElement("span");
@@ -415,7 +430,7 @@
 
   function renderMobileCategory(category, expanded, parentContainer) {
     const details = document.createElement("details");
-    details.className = "mobile-category";
+    details.className = "mobile-category" + (category.parentId === "home" ? " mobile-top-level" : "");
     details.dataset.categoryId = category.id;
     if (expanded) details.open = true;
     details.addEventListener("toggle", function () {
@@ -444,7 +459,8 @@
     chevron.textContent = "⌄";
     summary.append(number, categoryCopy, childCount, chevron);
     details.appendChild(summary);
-    details.appendChild(makeNodeButton(category, "mobile-category-overview"));
+    const overviewClass = "mobile-category-overview" + (category.parentId === "home" ? " top-level-node" : "");
+    details.appendChild(makeNodeButton(category, overviewClass));
 
     const topicList = document.createElement("div");
     topicList.className = "mobile-topic-list";
@@ -461,14 +477,17 @@
       x: (rect.left + rect.width / 2 - stageBounds.left) / mapZoom,
       y: (rect.top + rect.height / 2 - stageBounds.top) / mapZoom,
       width: rect.width / mapZoom,
-      height: rect.height / mapZoom
+      height: rect.height / mapZoom,
+      shape: element.classList.contains("root-node") ? "diamond" : "ellipse"
     };
   }
 
   function edgePoint(node, dx, dy) {
-    const horizontalScale = dx === 0 ? Infinity : node.width / 2 / Math.abs(dx);
-    const verticalScale = dy === 0 ? Infinity : node.height / 2 / Math.abs(dy);
-    const scale = Math.min(horizontalScale, verticalScale);
+    const halfWidth = node.width / 2;
+    const halfHeight = node.height / 2;
+    const scale = node.shape === "diamond"
+      ? 1 / (Math.abs(dx) / halfWidth + Math.abs(dy) / halfHeight)
+      : 1 / Math.sqrt((dx / halfWidth) ** 2 + (dy / halfHeight) ** 2);
     return { x: node.x + dx * scale, y: node.y + dy * scale };
   }
 
@@ -477,17 +496,21 @@
     const dy = target.y - source.y;
     const start = edgePoint(source, dx, dy);
     const end = edgePoint(target, -dx, -dy);
-    const curve = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    const bend = Math.min(35, Math.max(10, Math.hypot(dx, dy) * 0.09));
-    const perpendicularX = dy === 0 ? 0 : -Math.sign(dy) * bend;
-    const perpendicularY = dx === 0 ? 0 : Math.sign(dx) * bend;
-    const c1x = start.x + dx * 0.34 + perpendicularX;
-    const c1y = start.y + dy * 0.34 + perpendicularY;
-    const c2x = end.x - dx * 0.34 + perpendicularX;
-    const c2y = end.y - dy * 0.34 + perpendicularY;
-    curve.setAttribute("d", "M " + start.x + " " + start.y + " C " + c1x + " " + c1y + ", " + c2x + " " + c2y + ", " + end.x + " " + end.y);
-    curve.setAttribute("class", "tree-connector" + (active ? " active" : ""));
-    linesSvg.appendChild(curve);
+    const length = Math.hypot(end.x - start.x, end.y - start.y);
+    if (!length) return;
+    const angle = Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI;
+    const scale = length / 419;
+    const connector = document.createElementNS("http://www.w3.org/2000/svg", "image");
+    connector.setAttribute("href", "assets/source-elements/transparent/connector-line.png");
+    connector.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", "assets/source-elements/transparent/connector-line.png");
+    connector.setAttribute("x", "0");
+    connector.setAttribute("y", "-4.5");
+    connector.setAttribute("width", "419");
+    connector.setAttribute("height", "9");
+    connector.setAttribute("preserveAspectRatio", "none");
+    connector.setAttribute("transform", "translate(" + start.x + " " + start.y + ") rotate(" + angle + ") scale(" + scale + ")");
+    connector.setAttribute("class", "tree-connector" + (active ? " active" : ""));
+    linesSvg.appendChild(connector);
   }
 
   function drawConnections() {

@@ -3,10 +3,13 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f5f7f2">
-    <meta name="description" content="게임 스킬 트리처럼 탐색하는 서현고 학생 정보 지도입니다.">
+    <meta name="theme-color" content="#17118E">
+    <meta name="description" content="서현고 문양을 중심으로 주제별 노드와 연결을 탐색하는 서현고 학생 정보 지도입니다.">
     <title>서현고 정보 지도</title>
-    <link rel="icon" type="image/png" href="assets/school-info-symbol.png">
+    <link rel="icon" type="image/png" href="assets/source-elements/transparent/wiki-diamond.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="content.js" defer></script>
@@ -17,7 +20,6 @@
     <div class="site-shell">
       <header class="site-header">
         <a class="brand" href="#top" aria-label="서현고 정보 지도 홈">
-          <img class="brand-logo" src="assets/school-info-symbol.png" alt="">
           <span class="brand-copy">
             <strong>서현고</strong>
             <span>STUDENT INFO MAP</span>
@@ -50,16 +52,13 @@
 
       <main id="top">
         <section class="explorer-layout" aria-label="서현고 정보 탐색">
-          <section class="tree-card" aria-label="정보 스킬 트리">
-            <div class="map-viewport" id="map-viewport" tabindex="0" aria-label="가운데 서현고에서 주제별로 탐색하는 전체 화면 정보 지도">
+          <section class="tree-card" aria-label="서현고 위키 정보 지도">
+            <div class="map-viewport" id="map-viewport" tabindex="0" aria-label="가운데 서현고 문양과 왕관형 최상위 노드, 타원형 하위 노드로 탐색하는 정보 지도">
               <div class="map-scroll-content" id="map-scroll-content">
                 <div class="map-stage" id="map-stage">
                   <svg class="tree-lines" id="tree-lines" aria-hidden="true"></svg>
-                  <button class="root-node map-node" type="button" data-node-id="home" aria-label="서현고 정보 지도 홈 열기">
-                    <span class="root-node-halo"></span>
-                    <span class="root-node-mark" aria-hidden="true">S</span>
-                    <span class="root-node-title">서현고</span>
-                    <span class="root-node-caption">정보의 중심</span>
+                  <button class="root-node map-node" type="button" data-node-id="home" aria-label="서현고: 정보 지도 홈 열기">
+                    <img class="root-node-logo" src="assets/source-elements/transparent/wiki-diamond.png" alt="">
                   </button>
                   <div class="branches-layer" id="branches-layer" aria-label="정보 주제와 세부 정보"></div>
                 </div>
@@ -78,7 +77,7 @@
 
           <aside class="detail-card" id="detail-card" aria-live="polite" aria-label="선택한 정보 상세" aria-hidden="true">
             <div class="detail-topline">
-              <span class="detail-kicker"><span class="detail-kicker-icon" aria-hidden="true">✦</span> INFORMATION NODE</span>
+              <span class="detail-kicker"><span class="detail-kicker-icon" aria-hidden="true">✦</span> 노드 설명</span>
               <button class="detail-close" id="detail-close" type="button" aria-label="상세 정보 닫기">×</button>
             </div>
             <div class="breadcrumb" id="breadcrumb">정보 지도 <span>/</span> 홈</div>
