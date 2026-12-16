@@ -70,7 +70,7 @@
   let customNodeLoadToken = 0;
   let childNodeParentId = null;
   let toastTimer = null;
-  let mapZoom = 1;
+  let mapZoom = window.matchMedia("(max-width: 740px) and (orientation: portrait)").matches ? 0.6 : 1;
   let mapBaseWidth = 760;
   let mapBaseHeight = 1000;
   let mapZoomOffsetX = 0;

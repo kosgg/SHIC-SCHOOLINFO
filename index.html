@@ -10,11 +10,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=20261215-map-spacing">
+    <link rel="stylesheet" href="styles.css?v=20261217-mobile-map">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="content.js?v=20261215-club-branch" defer></script>
     <script src="supabase-config.js" defer></script>
-    <script src="app.js?v=20261215-map-spacing" defer></script>
+    <script src="app.js?v=20261217-mobile-map" defer></script>
   </head>
   <body>
     <div class="site-shell">
@@ -72,7 +72,7 @@
                 <button class="map-zoom-reset" type="button" id="map-zoom-reset">초기화</button>
               </div>
               <div class="mobile-map-list" id="mobile-map-list" aria-label="정보 주제 목록"></div>
-              <div class="interaction-hint"><span aria-hidden="true">✦</span> 좌클릭 드래그로 이동 · 휠로 확대·축소 · 더블 클릭 또는 우클릭으로 노드 접기</div>
+              <div class="interaction-hint"><span aria-hidden="true">✦</span><span class="desktop-map-hint">좌클릭 드래그로 이동 · 휠로 확대·축소 · 더블 클릭 또는 우클릭으로 노드 접기</span><span class="mobile-map-hint">손가락으로 지도 이동</span></div>
             </section>
 
             <aside class="detail-card" id="detail-card" aria-live="polite" aria-label="선택한 정보 상세" aria-hidden="true">
