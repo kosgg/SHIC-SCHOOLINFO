@@ -4,6 +4,7 @@
   const info = window.SEOHYUN_INFO;
   const rootNode = {
     id: "home",
+    depth: 0,
     number: "00",
     title: "서현고",
     summary: "서현고 학생을 위한 정보 지도입니다.",
@@ -30,15 +31,6 @@
   const supabaseConfig = window.SEOHYUN_SUPABASE_CONFIG || {};
   const loginButton = document.getElementById("login-button");
   const logoutButton = document.getElementById("logout-button");
-  const adminSettingsButton = document.getElementById("admin-settings-button");
-  const adminSettingsDialog = document.getElementById("admin-settings-dialog");
-  const adminWritingForm = document.getElementById("admin-writing-form");
-  const writingStartInput = document.getElementById("writing-start-at");
-  const writingEndInput = document.getElementById("writing-end-at");
-  const writingPeriodStatus = document.getElementById("writing-period-status");
-  const writingToggleButton = document.getElementById("writing-toggle-button");
-  const adminSettingsClose = document.getElementById("admin-settings-close");
-  const writingStatus = document.getElementById("writing-status");
   const authUserLabel = document.getElementById("auth-user");
   const articleList = document.getElementById("article-list");
   const articleCount = document.getElementById("article-count");
@@ -48,6 +40,7 @@
   const articleForm = document.getElementById("article-form");
   const childNodeForm = document.getElementById("child-node-form");
   const childNodeParentLabel = document.getElementById("child-node-parent-label");
+  const reviewWriteTemplate = document.getElementById("review-write-template");
   const appToast = document.getElementById("app-toast");
   const nodeIndex = new Map([[rootNode.id, rootNode]]);
   const nodeChildren = new Map();
@@ -60,12 +53,19 @@
   let currentUser = null;
   let isGoogleUser = false;
   let isWriter = false;
-  let isAdmin = false;
-  let writingIsOpen = false;
-  let writingSettings = null;
   let currentArticles = [];
   let editingArticleId = null;
   let articleLoadToken = 0;
+  let reviewGraphLoadToken = 0;
+  let myReviewLoadToken = 0;
+  let currentStudentReviews = [];
+  let myReviewMessage = "";
+  let reviewGraphNodes = [];
+  const reviewPageState = new Map();
+  let editingReviewId = null;
+  let lastInformationNodeId = "school";
+  const reviewRootId = "student-reviews";
+  const reviewBrowseId = "student-reviews-browse";
   let customMapNodes = [];
   let customNodeLoadToken = 0;
   let childNodeParentId = null;
@@ -88,15 +88,22 @@
     button.type = "button";
     button.className = className + " map-node";
     button.dataset.nodeId = node.id;
+    button.dataset.nodeDepth = String(node.depth || 1);
+    const nodeScale = Math.max(0.8, 1 - Math.max(0, (node.depth || 1) - 1) * 0.08);
+    button.style.setProperty("--node-width", (184 * nodeScale) + "px");
+    button.style.setProperty("--node-height", (93 * nodeScale) + "px");
+    button.style.setProperty("--node-copy-width", (150 * nodeScale) + "px");
     button.setAttribute("aria-label", node.title + " 정보 열기");
 
     const nodeShape = document.createElement("img");
     nodeShape.className = "node-shape-art";
     nodeShape.alt = "";
     nodeShape.setAttribute("aria-hidden", "true");
-    nodeShape.src = node.kind === "category" && node.parentId === "home"
-      ? "assets/source-elements/transparent/crown-node.png"
-      : "assets/source-elements/transparent/oval-node.png";
+    nodeShape.src = node.reviewType === "root"
+      ? "assets/source-elements/review-node-shape-options/02-memo-card.png"
+      : (node.kind === "category" && node.parentId === "home"
+        ? "assets/source-elements/web/crown-node.png"
+        : "assets/source-elements/web/oval-node.png");
     button.appendChild(nodeShape);
 
     if (smallLabel) {
@@ -178,6 +185,7 @@
     node.kind = kind;
     node.parentId = parentId;
     const parent = nodeIndex.get(parentId);
+    node.depth = (parent.depth || 0) + 1;
     if (node.branchAngle == null) node.branchAngle = parent.branchAngle == null ? -Math.PI / 2 : parent.branchAngle;
     nodeIndex.set(node.id, node);
     if (!nodeChildren.has(node.id)) nodeChildren.set(node.id, []);
@@ -214,6 +222,42 @@
       });
     });
 
+    const reviewCategory = {
+      id: reviewRootId,
+      number: "04",
+      title: "학생 후기",
+      subtitle: "학생들의 경험과 팁",
+      summary: "학생들이 남긴 짧은 후기를 둘러보고 나눠요.",
+      overview: "후기 둘러보기에서 공개된 후기를 확인하고, 참여 방법도 함께 살펴볼 수 있어요.",
+      branchAngle: 0,
+      branchDistance: 680,
+      reviewType: "root"
+    };
+    addNodeToTree(reviewCategory, rootNode.id, "category");
+    reviewCategory.topLevelParentId = reviewCategory.id;
+    [
+      {
+        id: reviewBrowseId,
+        title: "후기 둘러보기",
+        summary: "공개된 최근 후기와 작성 폼을 한곳에서 확인해요.",
+        reviewType: "browse",
+        topLevelParentId: reviewCategory.id,
+        parentTitle: reviewCategory.title,
+        branchAngle: 0
+      },
+      {
+        id: "join-activities",
+        title: "참여 방법",
+        summary: "활동에 참여하는 경로를 안내해요.",
+        guidance: "신청 기간, 신청 경로, 담당 부서 등 공개된 참여 정보를 최신 공지와 함께 입력해 주세요.",
+        topLevelParentId: reviewCategory.id,
+        parentTitle: reviewCategory.title,
+        branchAngle: 0
+      }
+    ].forEach(function (node) {
+      addNodeToTree(node, reviewCategory.id, "topic");
+    });
+
     const pending = customMapNodes.slice();
     let added = true;
     while (pending.length && added) {
@@ -240,6 +284,14 @@
         added = true;
       }
     }
+
+    reviewGraphNodes.forEach(function (node) {
+      if (!nodeIndex.has(node.parentNodeId)) return;
+      const parent = nodeIndex.get(node.parentNodeId);
+      node.topLevelParentId = reviewRootId;
+      node.parentTitle = parent.title;
+      addNodeToTree(node, node.parentNodeId, "topic");
+    });
   }
 
   function getNodeChildren(nodeOrId) {
@@ -275,9 +327,14 @@
       const children = getNodeChildren(parent);
       if (!children.length) return;
       const parentPoint = positions.get(parent.id);
-      const distance = parent.id === "home" ? 295 : (parent.kind === "category" ? 255 : 225);
+      const defaultDistance = parent.id === "home"
+        ? 295
+        : (parent.kind === "category" ? 255 : 225);
       const siblingGap = 220;
       children.forEach(function (child, index) {
+        const distance = parent.id === "home"
+          ? (child.branchDistance || defaultDistance)
+          : defaultDistance;
         const angle = parent.id === "home"
           ? (child.branchAngle == null ? -Math.PI / 2 : child.branchAngle)
           : (parent.branchAngle == null ? -Math.PI / 2 : parent.branchAngle);
@@ -356,7 +413,7 @@
     mobileHome.dataset.nodeId = "home";
     const mobileHomeMark = document.createElement("img");
     mobileHomeMark.className = "mobile-home-mark";
-    mobileHomeMark.src = "assets/source-elements/transparent/wiki-diamond.png";
+    mobileHomeMark.src = "assets/source-elements/web/wiki-diamond.png";
     mobileHomeMark.alt = "";
     const mobileHomeCopy = document.createElement("span");
     mobileHomeCopy.className = "mobile-home-copy";
@@ -398,9 +455,14 @@
     button.type = "button";
     button.className = "mobile-topic-node map-node";
     button.dataset.nodeId = node.id;
+    button.dataset.nodeDepth = String(node.depth || 1);
+    const nodeScale = Math.max(0.8, 1 - Math.max(0, (node.depth || 1) - 1) * 0.08);
+    button.style.setProperty("--node-width", (184 * nodeScale) + "px");
+    button.style.setProperty("--node-height", (93 * nodeScale) + "px");
+    button.style.setProperty("--node-copy-width", (150 * nodeScale) + "px");
     const nodeShape = document.createElement("img");
     nodeShape.className = "node-shape-art";
-    nodeShape.src = "assets/source-elements/transparent/oval-node.png";
+    nodeShape.src = "assets/source-elements/web/oval-node.png";
     nodeShape.alt = "";
     nodeShape.setAttribute("aria-hidden", "true");
     const title = document.createElement("span");
@@ -501,8 +563,8 @@
     const angle = Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI;
     const scale = length / 419;
     const connector = document.createElementNS("http://www.w3.org/2000/svg", "image");
-    connector.setAttribute("href", "assets/source-elements/transparent/connector-line.png");
-    connector.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", "assets/source-elements/transparent/connector-line.png");
+    connector.setAttribute("href", "assets/source-elements/web/connector-line.png");
+    connector.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", "assets/source-elements/web/connector-line.png");
     connector.setAttribute("x", "0");
     connector.setAttribute("y", "-4.5");
     connector.setAttribute("width", "419");
@@ -636,6 +698,7 @@
     const node = nodeIndex.get(id);
     if (!node) return;
     let revealed = false;
+    if (["root", "browse", "more"].includes(node.reviewType)) revealed = collapsedBranches.delete(id) || revealed;
     let parentId = node.parentId;
     while (parentId) {
       revealed = collapsedBranches.delete(parentId) || revealed;
@@ -650,8 +713,14 @@
     if (mobileSelectedCategory) mobileSelectedCategory.open = true;
     if (revealed) applyCollapseState();
     selectedId = id;
+    if (!node.reviewType && id !== "home") lastInformationNodeId = id;
+    if (node.reviewType !== "browse") editingReviewId = null;
     updateActiveNodeClasses(node);
     updateDetail(node);
+    if (!(options && options.skipReviewLoad)) {
+      if (node.reviewType === "browse") loadReviewPage(node, 0);
+      else if (node.reviewType === "more") loadReviewPage(node, node.pageOffset);
+    }
     requestAnimationFrame(drawConnections);
     if (options && options.openDetail) {
       detailCard.classList.add("is-open");
@@ -682,6 +751,8 @@
 
   function updateDetail(node) {
     const isRoot = node.id === "home";
+    const isReviewNode = Boolean(node.reviewType);
+    detailCard.classList.toggle("is-review-detail", isReviewNode);
     const title = document.getElementById("detail-title");
     const summary = document.getElementById("detail-summary");
     const breadcrumb = document.getElementById("breadcrumb");
@@ -689,8 +760,15 @@
     const content = document.getElementById("detail-content");
     const source = document.getElementById("detail-source");
     const updated = document.getElementById("detail-updated");
+    const articlesPanel = detailCard.querySelector(".articles-panel");
+    const detailMeta = detailCard.querySelector(".detail-meta");
+    const detailFootnote = detailCard.querySelector(".detail-footnote");
     const path = getNodePath(node);
     const children = getNodeChildren(node);
+
+    articlesPanel.hidden = isReviewNode;
+    detailMeta.hidden = isReviewNode;
+    detailFootnote.hidden = isReviewNode;
 
     title.textContent = node.title;
     summary.textContent = node.summary || "확인된 안내를 출처와 함께 정리해 주세요.";
@@ -708,7 +786,16 @@
     });
 
     content.replaceChildren();
-    if (isRoot || node.kind === "category") {
+    if (node.reviewType === "item") {
+      addContentBlock(content, "학생 후기", node.reviewRecord.body);
+    } else if (node.reviewType === "browse" || node.reviewType === "more") {
+      const description = document.createElement("p");
+      description.className = "detail-description";
+      description.textContent = node.summary;
+      content.appendChild(description);
+      const state = reviewPageState.get(node.id);
+      if (state) addContentBlock(content, "후기 목록", state.message);
+    } else if (isRoot || node.kind === "category") {
       const description = document.createElement("p");
       description.className = "detail-description";
       description.textContent = node.overview || node.summary;
@@ -719,7 +806,9 @@
     if (children.length) {
       const heading = document.createElement("div");
       heading.className = "content-label";
-      heading.textContent = isRoot ? "정보 주제" : "하위 정보";
+      heading.textContent = node.reviewType === "root"
+        ? "후기·참여 안내"
+        : (node.reviewType === "browse" || node.reviewType === "more" ? "공개 후기 노드" : (isRoot ? "정보 주제" : "하위 정보"));
       content.appendChild(heading);
       const items = document.createElement("div");
       items.className = "detail-topic-list";
@@ -738,6 +827,14 @@
       });
       content.appendChild(items);
     }
+    if (node.reviewType === "browse") {
+      const writeHeading = document.createElement("div");
+      writeHeading.className = "content-label review-write-heading";
+      writeHeading.textContent = "짧은 후기 쓰기";
+      content.appendChild(writeHeading);
+      content.appendChild(reviewWriteTemplate.content.cloneNode(true));
+      renderReviewWritePanel();
+    }
 
     let sourceEntries = [];
     const sourceOwners = path.slice().reverse();
@@ -748,7 +845,10 @@
     const validSources = sourceEntries.map(function (item) {
       return { label: item.label || "출처 페이지", url: safeHttpUrl(item.url || item.sourceUrl) };
     }).filter(function (item) { return Boolean(item.url); });
-    if (validSources.length) {
+    if (isReviewNode) {
+      source.textContent = "";
+      updated.textContent = "";
+    } else if (validSources.length) {
       const links = document.createDocumentFragment();
       validSources.forEach(function (item, index) {
         if (index) links.appendChild(document.createTextNode(" · "));
@@ -763,10 +863,12 @@
     } else {
       source.textContent = "공식 자료를 확인한 뒤 링크를 추가해 주세요.";
     }
-    updated.textContent = (!isRoot && node.updatedAt) || path.slice().reverse().map(function (item) { return item.updatedAt; }).find(Boolean) || info.updatedAt || "등록 전";
+    if (!isReviewNode) {
+      updated.textContent = (!isRoot && node.updatedAt) || path.slice().reverse().map(function (item) { return item.updatedAt; }).find(Boolean) || info.updatedAt || "등록 전";
+    }
     resetArticleEditor();
     resetChildNodeEditor();
-    loadArticles(node.id);
+    if (!isReviewNode) loadArticles(node.id);
   }
 
   function showToast(message) {
@@ -775,60 +877,6 @@
     appToast.hidden = false;
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(function () { appToast.hidden = true; }, 5200);
-  }
-
-  function parseKstDateTime(value) {
-    if (!value) return null;
-    const date = new Date(value + ":00+09:00");
-    return Number.isNaN(date.getTime()) ? null : date.toISOString();
-  }
-
-  function formatKstDateTime(value) {
-    if (!value) return "";
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "";
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Seoul",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23"
-    }).formatToParts(date).reduce(function (result, part) {
-      result[part.type] = part.value;
-      return result;
-    }, {});
-    return parts.year + "-" + parts.month + "-" + parts.day + "T" + parts.hour + ":" + parts.minute;
-  }
-
-  function formatKstLabel(value) {
-    if (!value) return "미설정";
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "미설정";
-    return new Intl.DateTimeFormat("ko-KR", {
-      timeZone: "Asia/Seoul",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23"
-    }).format(date) + " (한국시간)";
-  }
-
-  function getWritingPeriodFromInputs() {
-    const startsAt = parseKstDateTime(writingStartInput.value);
-    const endsAt = parseKstDateTime(writingEndInput.value);
-    if (!startsAt || !endsAt) {
-      showToast("한국시간 기준 시작 시각과 종료 시각을 모두 입력해 주세요.");
-      return null;
-    }
-    if (new Date(startsAt).getTime() >= new Date(endsAt).getTime()) {
-      showToast("종료 시각은 시작 시각보다 뒤여야 해요.");
-      return null;
-    }
-    return { starts_at: startsAt, ends_at: endsAt };
   }
 
   function formatArticleDate(value) {
@@ -876,7 +924,8 @@
       if (!article.published) {
         const draft = document.createElement("span");
         draft.className = "article-draft-label";
-        draft.textContent = "비공개";
+        draft.textContent = "기존 비공개";
+        draft.title = "이전 비공개 글입니다. 수정 후 저장하면 공개됩니다.";
         heading.appendChild(draft);
       }
       const body = document.createElement("p");
@@ -942,6 +991,332 @@
     renderArticles(result.data || []);
   }
 
+  function reviewStatusLabel(status) {
+    return ({ draft: "임시 저장", published: "공개" })[status] || "상태 확인 중";
+  }
+
+  function getReviewNodeTitle(nodeId) {
+    const node = nodeIndex.get(nodeId);
+    return node ? node.title : "정보 노드";
+  }
+
+  function setReviewContainerMessage(container, message) {
+    if (!container) return;
+    container.replaceChildren();
+    const note = document.createElement("p");
+    note.className = "review-inline-message";
+    note.textContent = message;
+    container.appendChild(note);
+  }
+
+  function refreshReviewNodeOptions() {
+    const select = document.getElementById("review-node");
+    if (!select) return;
+    const previousValue = select.value;
+    const options = Array.from(nodeIndex.values()).filter(function (node) {
+      return node.id !== "home" && !node.reviewType;
+    });
+    select.replaceChildren();
+    options.forEach(function (node) {
+      const option = document.createElement("option");
+      option.value = node.id;
+      option.textContent = node.title;
+      select.appendChild(option);
+    });
+    const fallback = nodeIndex.has(lastInformationNodeId) && !nodeIndex.get(lastInformationNodeId).reviewType
+      ? lastInformationNodeId
+      : (options[0] ? options[0].id : "school");
+    select.value = options.some(function (node) { return node.id === previousValue; }) ? previousValue : fallback;
+  }
+
+  function renderReviewWritePanel() {
+    const loginPrompt = document.getElementById("review-login-prompt");
+    const form = document.getElementById("review-form");
+    if (!form || !loginPrompt) return;
+    loginPrompt.hidden = Boolean(isWriter);
+    form.hidden = !isWriter;
+    if (isWriter) refreshReviewNodeOptions();
+    updateReviewCounters();
+    renderMyReviews();
+  }
+
+  function makeReviewStatusCard(review, showStatus, actions) {
+    const card = document.createElement("article");
+    card.className = "student-review-card";
+    const top = document.createElement("div");
+    top.className = "student-review-card-top";
+    const nodeLabel = document.createElement("span");
+    nodeLabel.className = "student-review-node-label";
+    nodeLabel.textContent = getReviewNodeTitle(review.node_id);
+    top.appendChild(nodeLabel);
+    if (showStatus) {
+      const status = document.createElement("span");
+      status.className = "review-status review-status-" + review.status;
+      status.textContent = reviewStatusLabel(review.status);
+      top.appendChild(status);
+    }
+    const title = document.createElement("h3");
+    title.textContent = review.title || "제목 없는 임시 후기";
+    const body = document.createElement("p");
+    body.className = "student-review-body";
+    body.textContent = review.body || "아직 작성한 내용이 없어요.";
+    const date = document.createElement("p");
+    date.className = "student-review-meta";
+    date.textContent = formatArticleDate(review.updated_at || review.created_at);
+    card.append(top, title, body, date);
+    if (actions) card.appendChild(actions);
+    return card;
+  }
+
+  function renderMyReviews() {
+    const container = document.getElementById("my-review-list");
+    if (!container) return;
+    if (!currentUser || !isWriter) {
+      setReviewContainerMessage(container, "Google 로그인 후 작성한 후기 상태를 여기서 확인할 수 있어요.");
+      return;
+    }
+    if (myReviewMessage) {
+      setReviewContainerMessage(container, myReviewMessage);
+      return;
+    }
+    container.replaceChildren();
+    if (!currentStudentReviews.length) {
+      setReviewContainerMessage(container, "아직 작성한 후기가 없어요.");
+      return;
+    }
+    currentStudentReviews.forEach(function (review) {
+      let actions = null;
+      if (review.status === "draft") {
+        actions = document.createElement("div");
+        actions.className = "review-card-actions";
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "review-text-button";
+        edit.dataset.reviewEdit = review.id;
+        edit.textContent = "이어서 작성";
+        actions.appendChild(edit);
+      }
+      container.appendChild(makeReviewStatusCard(review, true, actions));
+    });
+  }
+
+  async function loadMyReviews() {
+    const loadToken = ++myReviewLoadToken;
+    currentStudentReviews = [];
+    myReviewMessage = "";
+    if (!currentUser || !isWriter || !supabaseClient) {
+      renderMyReviews();
+      return;
+    }
+    const result = await supabaseClient.rpc("get_my_student_reviews");
+    if (loadToken !== myReviewLoadToken) return;
+    if (result.error) {
+      const missingSetup = ["42P01", "PGRST205", "PGRST202"].includes(result.error.code);
+      myReviewMessage = missingSetup
+        ? "후기 저장 기능을 켜려면 Supabase 후기 설정을 적용해 주세요."
+        : "내 후기 상태를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.";
+      renderMyReviews();
+      return;
+    }
+    currentStudentReviews = result.data || [];
+    renderMyReviews();
+  }
+
+  function updateReviewCounters() {
+    const title = document.getElementById("review-title");
+    const body = document.getElementById("review-body");
+    const titleCount = document.getElementById("review-title-count");
+    const bodyCount = document.getElementById("review-body-count");
+    if (title && titleCount) titleCount.textContent = String(title.value.length);
+    if (body && bodyCount) bodyCount.textContent = String(body.value.length);
+  }
+
+  function openReviewEditor(review) {
+    if (!currentUser || !isWriter) {
+      showToast("후기를 쓰려면 Google 로그인을 해 주세요.");
+      loginButton.focus();
+      return;
+    }
+    const form = document.getElementById("review-form");
+    const title = document.getElementById("review-title");
+    const body = document.getElementById("review-body");
+    const nodeSelect = document.getElementById("review-node");
+    if (!form || !title || !body || !nodeSelect) return;
+    editingReviewId = review ? review.id : null;
+    nodeSelect.value = review ? review.node_id : lastInformationNodeId;
+    title.value = review ? review.title : "";
+    body.value = review ? review.body : "";
+    updateReviewCounters();
+    const preview = document.getElementById("review-preview");
+    if (preview) preview.hidden = true;
+    title.focus();
+  }
+
+  function showReviewPreview() {
+    const nodeSelect = document.getElementById("review-node");
+    const titleInput = document.getElementById("review-title");
+    const bodyInput = document.getElementById("review-body");
+    const preview = document.getElementById("review-preview");
+    if (!nodeSelect || !titleInput || !bodyInput || !preview) return;
+    preview.replaceChildren();
+    const label = document.createElement("p");
+    label.className = "review-preview-label";
+    label.textContent = "미리보기 · " + getReviewNodeTitle(nodeSelect.value);
+    const heading = document.createElement("h4");
+    heading.textContent = titleInput.value.trim() || "제목이 여기에 표시돼요";
+    const paragraph = document.createElement("p");
+    paragraph.textContent = bodyInput.value.trim() || "후기 내용이 여기에 표시돼요";
+    preview.append(label, heading, paragraph);
+    preview.hidden = false;
+  }
+
+  async function saveStudentReview(status) {
+    if (!currentUser || !isWriter || !supabaseClient) {
+      showToast("후기를 저장하려면 Supabase에 연결된 Google 로그인이 필요해요.");
+      return;
+    }
+    const form = document.getElementById("review-form");
+    const nodeSelect = document.getElementById("review-node");
+    const titleInput = document.getElementById("review-title");
+    const bodyInput = document.getElementById("review-body");
+    if (!form || !nodeSelect || !titleInput || !bodyInput) return;
+    const title = titleInput.value.trim();
+    const body = bodyInput.value.trim();
+    if (status === "published" && (!title || !body)) {
+      showToast("후기를 등록하려면 제목과 본문을 입력해 주세요.");
+      (!title ? titleInput : bodyInput).focus();
+      return;
+    }
+    const payload = { node_id: nodeSelect.value, title: title, body: body, status: status };
+    const saveButton = status === "draft"
+      ? document.getElementById("review-save-draft-button")
+      : form.querySelector('[type="submit"]');
+    if (saveButton) saveButton.disabled = true;
+    let result;
+    if (editingReviewId) {
+      result = await supabaseClient.from("student_reviews").update(payload).eq("id", editingReviewId).select("id").single();
+    } else {
+      result = await supabaseClient.from("student_reviews").insert(payload).select("id").single();
+    }
+    if (saveButton) saveButton.disabled = false;
+    if (result.error) {
+      if (["42P01", "PGRST205"].includes(result.error.code)) showToast("후기 테이블을 준비해야 해요. Supabase 후기 설정을 실행해 주세요.");
+      else if (result.error.code === "42501") showToast("후기 저장 권한을 확인하지 못했어요. Google 로그인과 RLS 설정을 확인해 주세요.");
+      else showToast("후기를 저장하지 못했어요. 입력 길이와 Supabase 연결을 확인해 주세요.");
+      return;
+    }
+    if (status === "draft") {
+      editingReviewId = result.data && result.data.id ? result.data.id : editingReviewId;
+      showToast("후기를 임시 저장했어요. 이어서 작성한 뒤 등록할 수 있어요.");
+    } else {
+      editingReviewId = null;
+      form.reset();
+      updateReviewCounters();
+      const preview = document.getElementById("review-preview");
+      if (preview) preview.hidden = true;
+      showToast("후기를 바로 공개했어요.");
+    }
+    await loadMyReviews();
+    if (status === "published" && selectedId === reviewBrowseId) {
+      await loadReviewPage(nodeIndex.get(reviewBrowseId), 0);
+    }
+  }
+
+  function clearReviewGraphBranch(parentId) {
+    const removeIds = new Set();
+    function collect(parent) {
+      reviewGraphNodes.forEach(function (node) {
+        if (node.parentNodeId !== parent || removeIds.has(node.id)) return;
+        removeIds.add(node.id);
+        collect(node.id);
+      });
+    }
+    collect(parentId);
+    reviewGraphNodes = reviewGraphNodes.filter(function (node) { return !removeIds.has(node.id); });
+    removeIds.forEach(function (id) {
+      reviewPageState.delete(id);
+      collapsedBranches.delete(id);
+      collapsedLeaves.delete(id);
+      knownBranchNodeIds.delete(id);
+    });
+  }
+
+  async function loadReviewPage(parentNode, offset) {
+    const parentId = parentNode.id;
+    const loadToken = ++reviewGraphLoadToken;
+    const isFirstPage = parentNode.reviewType === "browse";
+    reviewPageState.set(parentId, { message: "공개 후기를 불러오는 중이에요…" });
+    if (selectedId === parentId) updateDetail(parentNode);
+    if (!supabaseClient) {
+      reviewPageState.set(parentId, { message: "후기를 불러오려면 Supabase 연결이 필요해요." });
+      if (selectedId === parentId) updateDetail(parentNode);
+      return;
+    }
+    const result = await supabaseClient
+      .from("student_reviews")
+      .select("id,node_id,title,body,created_at")
+      .eq("status", "published")
+      .order("created_at", { ascending: false })
+      .range(offset, offset + 5);
+    if (loadToken !== reviewGraphLoadToken) return;
+    if (result.error) {
+      const missingTable = ["42P01", "PGRST205"].includes(result.error.code);
+      reviewPageState.set(parentId, {
+        message: missingTable
+          ? "후기 테이블이 준비되지 않았어요. 관리자에게 Supabase 후기 설정 실행을 요청해 주세요."
+          : "후기를 불러오지 못했어요. Supabase 권한을 확인해 주세요."
+      });
+      if (selectedId === parentId) updateDetail(nodeIndex.get(parentId));
+      return;
+    }
+    const rows = result.data || [];
+    const shownRows = rows.slice(0, 5);
+    const hasMore = rows.length > 5;
+    clearReviewGraphBranch(parentId);
+    shownRows.forEach(function (row) {
+      const graphNode = {
+        id: "review-item-" + row.id,
+        parentNodeId: parentId,
+        title: row.title,
+        summary: "공개 후기 · " + formatArticleDate(row.created_at),
+        reviewType: "item",
+        reviewRecord: row,
+        updatedAt: formatArticleDate(row.created_at),
+        branchAngle: parentNode.branchAngle == null ? 0 : parentNode.branchAngle
+      };
+      reviewGraphNodes.push(graphNode);
+    });
+    if (hasMore) {
+      reviewGraphNodes.push({
+        id: "review-more-" + parentId + "-" + (offset + 5),
+        parentNodeId: parentId,
+        title: "더 보기",
+        summary: "다음 후기 5개를 펼쳐요.",
+        reviewType: "more",
+        pageOffset: offset + 5,
+        branchAngle: parentNode.branchAngle == null ? 0 : parentNode.branchAngle
+      });
+    }
+    reviewPageState.set(parentId, {
+      message: shownRows.length
+        ? "후기 제목 노드를 선택하면 본문을 볼 수 있어요."
+        : (offset === 0 ? "아직 공개된 후기가 없어요." : "더 불러올 후기가 없어요.")
+    });
+    if (isFirstPage || parentNode.reviewType === "more") {
+      knownBranchNodeIds.add(parentId);
+      collapsedBranches.delete(parentId);
+      collapsedLeaves.delete(parentId);
+    }
+    renderTree();
+    applyCollapseState();
+    const activeNode = nodeIndex.get(selectedId);
+    if (activeNode) {
+      updateActiveNodeClasses(activeNode);
+      if (selectedId === parentId) updateDetail(activeNode);
+    }
+    requestAnimationFrame(drawConnections);
+  }
+
   function resetArticleEditor() {
     if (!articleForm) return;
     articleForm.reset();
@@ -964,7 +1339,7 @@
       return;
     }
     if (!isWriter) {
-      showToast("관리자가 글쓰기를 허용한 기간에만 작성할 수 있어요.");
+      showToast("Google 계정으로 로그인하면 바로 글을 쓸 수 있어요.");
       return;
     }
     resetChildNodeEditor();
@@ -972,7 +1347,6 @@
     document.getElementById("article-title").value = article ? article.title : "";
     document.getElementById("article-body").value = article ? article.body : "";
     document.getElementById("article-source").value = article ? (article.source_url || "") : "";
-    document.getElementById("article-published").checked = article ? Boolean(article.published) : true;
     writerTools.hidden = true;
     articleForm.hidden = false;
     document.getElementById("article-title").focus();
@@ -984,7 +1358,7 @@
       return;
     }
     if (!isWriter) {
-      showToast("관리자가 글쓰기를 허용한 기간에만 하위 노드를 추가할 수 있어요.");
+      showToast("Google 계정으로 로그인하면 바로 하위 노드를 추가할 수 있어요.");
       return;
     }
     const parent = nodeIndex.get(selectedId);
@@ -1009,6 +1383,7 @@
       customMapNodes = [];
       renderTree();
       applyCollapseState();
+      refreshReviewNodeOptions();
       const nextId = nodeIndex.has(selectedId) ? selectedId : "home";
       selectNode(nextId);
       const missingTable = result.error.code === "42P01" || result.error.code === "PGRST205";
@@ -1018,6 +1393,7 @@
     customMapNodes = result.data || [];
     renderTree();
     applyCollapseState();
+    refreshReviewNodeOptions();
     const nextId = preferredSelectionId && nodeIndex.has(preferredSelectionId)
       ? preferredSelectionId
       : (nodeIndex.has(selectedId) ? selectedId : "home");
@@ -1025,85 +1401,23 @@
     return true;
   }
 
-  function applyWritingSettings(settings) {
-    writingSettings = settings || { starts_at: null, ends_at: null, enabled: false, is_open: false };
-    writingIsOpen = Boolean(writingSettings.is_open);
-    writingStartInput.value = formatKstDateTime(writingSettings.starts_at);
-    writingEndInput.value = formatKstDateTime(writingSettings.ends_at);
-    writingToggleButton.textContent = writingSettings.enabled ? "작성 허용 중지" : "작성 허용 시작";
-    if (writingSettings.is_open) {
-      writingPeriodStatus.textContent = "현재 작성 허용 중이에요.";
-    } else if (writingSettings.enabled && writingSettings.starts_at && new Date(writingSettings.starts_at) > new Date()) {
-      writingPeriodStatus.textContent = "예약된 시작 시각: " + formatKstLabel(writingSettings.starts_at);
-    } else if (writingSettings.enabled && writingSettings.ends_at && new Date(writingSettings.ends_at) <= new Date()) {
-      writingPeriodStatus.textContent = "설정한 작성 기간이 끝났어요.";
-    } else {
-      writingPeriodStatus.textContent = "현재 작성이 중지되어 있어요.";
-    }
-  }
-
-  async function loadAdminWritingSettings(openDialog) {
-    if (!isAdmin || !supabaseClient) return;
-    const result = await supabaseClient.rpc("get_article_writing_settings");
-    if (result.error) {
-      showToast("관리자 기간 설정을 불러오지 못했어요.");
-      return;
-    }
-    applyWritingSettings(result.data);
-    setSignedInUser(currentUser, writingIsOpen && isGoogleUser, true);
-    loadArticles(selectedId);
-    if (openDialog && !adminSettingsDialog.open) adminSettingsDialog.showModal();
-  }
-
-  function getSavedPeriod() {
-    return {
-      starts_at: writingSettings && writingSettings.starts_at ? writingSettings.starts_at : null,
-      ends_at: writingSettings && writingSettings.ends_at ? writingSettings.ends_at : null
-    };
-  }
-
-  async function saveWritingSettings(period, enabled) {
-    if (!isAdmin || !supabaseClient) return false;
-    const result = await supabaseClient.rpc("set_article_writing_settings", {
-      p_starts_at: period.starts_at,
-      p_ends_at: period.ends_at,
-      p_enabled: enabled
-    });
-    if (result.error) {
-      showToast("기간을 저장하지 못했어요. 시작·종료 시각을 확인해 주세요.");
-      return false;
-    }
-    applyWritingSettings(result.data);
-    setSignedInUser(currentUser, writingIsOpen && isGoogleUser, true);
-    loadArticles(selectedId);
-    return true;
-  }
-
-  function setSignedInUser(user, writer, admin) {
+  function setSignedInUser(user) {
     currentUser = user || null;
-    isWriter = Boolean(user && writer && isGoogleUser);
-    isAdmin = Boolean(user && admin);
+    isWriter = Boolean(user && isGoogleUser);
     if (authUserLabel) {
       authUserLabel.textContent = user ? (user.email || "로그인됨") : "";
       authUserLabel.hidden = !user;
     }
     loginButton.hidden = Boolean(user);
     logoutButton.hidden = !user;
-    adminSettingsButton.hidden = !isAdmin;
     writerTools.hidden = !isWriter;
-    if (writingStatus) {
-      writingStatus.hidden = !user;
-      writingStatus.textContent = writingIsOpen
-        ? "현재 글쓰기 기간이에요. 로그인한 사용자는 안내 글을 작성할 수 있어요."
-        : "현재 글쓰기 기간이 아니에요. 안내는 계속 읽을 수 있어요.";
-    }
     if (!isWriter) {
       articleForm.hidden = true;
       editingArticleId = null;
       childNodeForm.hidden = true;
       childNodeParentId = null;
+      editingReviewId = null;
     }
-    if (!user && adminSettingsDialog.open) adminSettingsDialog.close();
   }
 
   let authStateToken = 0;
@@ -1112,40 +1426,21 @@
     const user = session && session.user ? session.user : null;
     if (!user) {
       isGoogleUser = false;
-      writingIsOpen = false;
-      writingSettings = null;
-      setSignedInUser(null, false, false);
+      setSignedInUser(null);
       await loadCustomMapNodes();
       if (token !== authStateToken) return;
+      await loadMyReviews();
       return;
     }
-    const results = await Promise.all([
-      supabaseClient.rpc("is_article_admin"),
-      supabaseClient.rpc("is_article_writing_open"),
-      supabaseClient.rpc("is_google_authenticated_user")
-    ]);
+    const result = await supabaseClient.rpc("is_google_authenticated_user");
     if (token !== authStateToken) return;
-    isAdmin = !results[0].error && results[0].data === true;
-    writingIsOpen = !results[1].error && results[1].data === true;
-    isGoogleUser = !results[2].error && results[2].data === true;
-    setSignedInUser(user, writingIsOpen && isGoogleUser, isAdmin);
+    isGoogleUser = !result.error && result.data === true;
+    setSignedInUser(user);
     await loadCustomMapNodes();
     if (token !== authStateToken) return;
-    if (results[0].error || results[1].error || results[2].error) showToast("로그인은 됐지만 글쓰기 상태를 확인하지 못했어요.");
+    await loadMyReviews();
+    if (result.error) showToast("로그인은 됐지만 Google 계정 확인에 실패했어요. 다시 로그인해 주세요.");
     else if (!isGoogleUser) showToast("글을 쓰려면 Google 계정으로 로그인해 주세요.");
-    else if (!writingIsOpen) showToast("로그인했어요. 현재 글쓰기 기간은 닫혀 있어요.");
-  }
-
-  async function refreshWritingAvailability() {
-    if (!supabaseClient || !currentUser) return;
-    const result = await supabaseClient.rpc("is_article_writing_open");
-    if (result.error) return;
-    const open = result.data === true;
-    if (open !== writingIsOpen) {
-      writingIsOpen = open;
-      setSignedInUser(currentUser, open && isGoogleUser, isAdmin);
-      loadArticles(selectedId);
-    }
   }
 
   function initializeBackend() {
@@ -1156,7 +1451,7 @@
       });
       logoutButton.hidden = true;
       writerTools.hidden = true;
-      adminSettingsButton.hidden = true;
+      loadMyReviews();
       return;
     }
 
@@ -1180,36 +1475,12 @@
       if (result.error) showToast("로그아웃하지 못했어요. 다시 시도해 주세요.");
       else showToast("로그아웃했어요.");
     });
-    adminSettingsButton.addEventListener("click", function () { loadAdminWritingSettings(true); });
-    adminSettingsClose.addEventListener("click", function () { adminSettingsDialog.close(); });
-    adminWritingForm.addEventListener("submit", async function (event) {
-      event.preventDefault();
-      const period = getWritingPeriodFromInputs();
-      if (!period) return;
-      const saved = await saveWritingSettings(period, Boolean(writingSettings && writingSettings.enabled));
-      if (saved) showToast("작성 기간을 저장했어요. (한국시간)");
-    });
-    writingToggleButton.addEventListener("click", async function () {
-      if (!isAdmin) return;
-      const enabled = !Boolean(writingSettings && writingSettings.enabled);
-      const period = enabled ? getWritingPeriodFromInputs() : getSavedPeriod();
-      if (!period) return;
-      const saved = await saveWritingSettings(period, enabled);
-      if (!saved) return;
-      if (!enabled) showToast("글쓰기를 중지했어요.");
-      else if (writingIsOpen) showToast("글쓰기를 허용했어요.");
-      else showToast("작성 허용을 예약했어요. 시작 시각이 되면 글을 쓸 수 있어요.");
-    });
     supabaseClient.auth.onAuthStateChange(function (_event, session) {
       window.setTimeout(function () { handleAuthSession(session); }, 0);
     });
     supabaseClient.auth.getSession().then(function (result) {
       if (result.error) showToast("로그인 상태를 확인하지 못했어요.");
       else handleAuthSession(result.data.session);
-    });
-    window.setInterval(refreshWritingAvailability, 60000);
-    document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) refreshWritingAvailability();
     });
   }
 
@@ -1224,7 +1495,7 @@
       return;
     }
     if (!isWriter) {
-      showToast("관리자가 글쓰기를 허용한 기간에만 하위 노드를 추가할 수 있어요.");
+      showToast("Google 계정으로 로그인하면 바로 하위 노드를 추가할 수 있어요.");
       return;
     }
     if (!supabaseClient || !childNodeParentId) return;
@@ -1255,7 +1526,7 @@
     if (result.error) {
       const missingTable = result.error.code === "42P01" || result.error.code === "PGRST205";
       if (missingTable) showToast("하위 노드 테이블이 아직 없어요. Supabase SQL Editor에서 20261112_add_school_map_nodes.sql을 실행해 주세요.");
-      else if (result.error.code === "42501") showToast("작성 기간이 닫혔거나 하위 노드를 추가할 권한이 없어요.");
+      else if (result.error.code === "42501") showToast("글쓰기 권한을 확인하지 못했어요. Google 로그인과 설정을 확인해 주세요.");
       else showToast("하위 노드를 저장하지 못했어요. 상위 노드와 Supabase 설정을 확인해 주세요.");
       return;
     }
@@ -1271,7 +1542,7 @@
       return;
     }
     if (!isWriter) {
-      showToast("관리자가 글쓰기를 허용한 기간에만 작성할 수 있어요.");
+      showToast("Google 계정으로 로그인하면 바로 글을 쓸 수 있어요.");
       return;
     }
     if (!supabaseClient) return;
@@ -1288,9 +1559,10 @@
       title: title,
       body: body,
       source_url: sourceUrl,
-      published: document.getElementById("article-published").checked
+      published: true
     };
     const saveButton = articleForm.querySelector('[type="submit"]');
+    const isEditingArticle = Boolean(editingArticleId);
     saveButton.disabled = true;
     let result;
     if (editingArticleId) {
@@ -1301,11 +1573,12 @@
     }
     saveButton.disabled = false;
     if (result.error) {
-      showToast("저장하지 못했어요. 권한과 연결 설정을 확인해 주세요.");
+      if (result.error.code === "42501") showToast("글쓰기 권한을 확인하지 못했어요. Google 로그인과 설정을 확인해 주세요.");
+      else showToast("저장하지 못했어요. 권한과 연결 설정을 확인해 주세요.");
       return;
     }
     resetArticleEditor();
-    showToast("안내를 저장했어요.");
+    showToast(isEditingArticle ? "안내를 수정해 공개했어요." : "안내를 등록하고 바로 공개했어요.");
     loadArticles(selectedId);
   });
 
@@ -1325,6 +1598,36 @@
         showToast("안내를 삭제했어요.");
         loadArticles(selectedId);
       }
+    }
+  });
+
+  detailCard.addEventListener("input", function (event) {
+    if (event.target.id === "review-title" || event.target.id === "review-body") updateReviewCounters();
+  });
+  detailCard.addEventListener("submit", function (event) {
+    if (event.target.id !== "review-form") return;
+    event.preventDefault();
+    saveStudentReview("published");
+  });
+  detailCard.addEventListener("click", function (event) {
+    const loginPrompt = event.target.closest("[data-review-login]");
+    if (loginPrompt) {
+      loginButton.click();
+      return;
+    }
+    if (event.target.closest("[data-review-preview]")) {
+      showReviewPreview();
+      return;
+    }
+    if (event.target.closest("#review-save-draft-button")) {
+      saveStudentReview("draft");
+      return;
+    }
+    const editButton = event.target.closest("[data-review-edit]");
+    if (editButton) {
+      const review = currentStudentReviews.find(function (item) { return item.id === editButton.dataset.reviewEdit; });
+      if (review) openReviewEditor(review);
+      return;
     }
   });
 
@@ -1566,6 +1869,7 @@
 
   renderTree();
   applyCollapseState();
+  refreshReviewNodeOptions();
   selectNode("home");
   initializeBackend();
 })();

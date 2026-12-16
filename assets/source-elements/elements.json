@@ -1,0 +1,100 @@
+{
+  "source": "제목 없음.png",
+  "sourceDimensions": {
+    "width": 1557,
+    "height": 736
+  },
+  "colorKey": "#17118e",
+  "note": "요소의 원본 비율과 모양은 유지했습니다. web 폴더는 단순 도형을 4배 고해상도로 보간했고, 가운데 위키 문양은 원본 세부를 보존하기 위해 원본 크기를 사용합니다.",
+  "webRasterScale": {
+    "simpleShapes": 4,
+    "wikiDiamond": 1
+  },
+  "elements": [
+    {
+      "name": "oval-node",
+      "label": "타원 노드",
+      "bounds": {
+        "x": 132,
+        "y": 146,
+        "width": 366,
+        "height": 183
+      },
+      "crop": {
+        "x": 130,
+        "y": 144,
+        "width": 370,
+        "height": 187
+      },
+      "naturalAspectRatio": "370/187"
+    },
+    {
+      "name": "wiki-diamond",
+      "label": "가운데 위키 문양",
+      "bounds": {
+        "x": 532,
+        "y": 197,
+        "width": 392,
+        "height": 227
+      },
+      "crop": {
+        "x": 530,
+        "y": 195,
+        "width": 396,
+        "height": 231
+      },
+      "naturalAspectRatio": "396/231"
+    },
+    {
+      "name": "connector-line",
+      "label": "노드 연결선",
+      "bounds": {
+        "x": 1033,
+        "y": 171,
+        "width": 415,
+        "height": 5
+      },
+      "crop": {
+        "x": 1031,
+        "y": 169,
+        "width": 419,
+        "height": 9
+      },
+      "naturalAspectRatio": "419/9"
+    },
+    {
+      "name": "crown-node",
+      "label": "왕관형 노드",
+      "bounds": {
+        "x": 100,
+        "y": 453,
+        "width": 359,
+        "height": 231
+      },
+      "crop": {
+        "x": 98,
+        "y": 451,
+        "width": 363,
+        "height": 235
+      },
+      "naturalAspectRatio": "363/235"
+    },
+    {
+      "name": "mint-explanation-panel",
+      "label": "민트 설명칸",
+      "bounds": {
+        "x": 1257,
+        "y": 326,
+        "width": 289,
+        "height": 410
+      },
+      "crop": {
+        "x": 1255,
+        "y": 324,
+        "width": 293,
+        "height": 412
+      },
+      "naturalAspectRatio": "293/412"
+    }
+  ]
+}

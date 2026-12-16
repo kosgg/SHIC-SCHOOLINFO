@@ -6,15 +6,15 @@
     <meta name="theme-color" content="#17118E">
     <meta name="description" content="서현고 문양을 중심으로 주제별 노드와 연결을 탐색하는 서현고 학생 정보 지도입니다.">
     <title>서현고 정보 지도</title>
-    <link rel="icon" type="image/png" href="assets/source-elements/transparent/wiki-diamond.png">
+    <link rel="icon" type="image/png" href="assets/source-elements/web/wiki-diamond.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=20261215-map-spacing">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="content.js" defer></script>
+    <script src="content.js?v=20261215-club-branch" defer></script>
     <script src="supabase-config.js" defer></script>
-    <script src="app.js" defer></script>
+    <script src="app.js?v=20261215-map-spacing" defer></script>
   </head>
   <body>
     <div class="site-shell">
@@ -45,130 +45,139 @@
             <span class="auth-user" id="auth-user" hidden></span>
             <button class="login-button" id="login-button" type="button">Google 로그인</button>
             <button class="logout-button" id="logout-button" type="button" hidden>로그아웃</button>
-            <button class="admin-settings-button" id="admin-settings-button" type="button" hidden>글쓰기 설정</button>
           </div>
         </div>
       </header>
 
       <main id="top">
         <section class="explorer-layout" aria-label="서현고 정보 탐색">
-          <section class="tree-card" aria-label="서현고 위키 정보 지도">
-            <div class="map-viewport" id="map-viewport" tabindex="0" aria-label="가운데 서현고 문양과 왕관형 최상위 노드, 타원형 하위 노드로 탐색하는 정보 지도">
-              <div class="map-scroll-content" id="map-scroll-content">
-                <div class="map-stage" id="map-stage">
-                  <svg class="tree-lines" id="tree-lines" aria-hidden="true"></svg>
-                  <button class="root-node map-node" type="button" data-node-id="home" aria-label="서현고: 정보 지도 홈 열기">
-                    <img class="root-node-logo" src="assets/source-elements/transparent/wiki-diamond.png" alt="">
-                  </button>
-                  <div class="branches-layer" id="branches-layer" aria-label="정보 주제와 세부 정보"></div>
+          <div class="map-column">
+            <section class="tree-card" aria-label="서현고 위키 정보 지도">
+              <div class="map-viewport" id="map-viewport" tabindex="0" aria-label="가운데 서현고 문양과 왕관형 최상위 노드, 타원형 하위 노드로 탐색하는 정보 지도">
+                <div class="map-scroll-content" id="map-scroll-content">
+                  <div class="map-stage" id="map-stage">
+                    <svg class="tree-lines" id="tree-lines" aria-hidden="true"></svg>
+                    <button class="root-node map-node" type="button" data-node-id="home" aria-label="서현고: 정보 지도 홈 열기">
+                      <img class="root-node-logo" src="assets/source-elements/web/wiki-diamond.png" alt="">
+                    </button>
+                    <div class="branches-layer" id="branches-layer" aria-label="정보 주제와 세부 정보"></div>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div class="map-zoom-controls" role="group" aria-label="지도 확대·축소">
-              <button type="button" id="map-zoom-out" aria-label="지도 축소" title="축소">−</button>
-              <output id="map-zoom-level" aria-live="polite">100%</output>
-              <button type="button" id="map-zoom-in" aria-label="지도 확대" title="확대">+</button>
-              <button class="map-zoom-reset" type="button" id="map-zoom-reset">초기화</button>
-            </div>
-            <div class="mobile-map-list" id="mobile-map-list" aria-label="정보 주제 목록"></div>
-          <div class="interaction-hint"><span aria-hidden="true">✦</span> 좌클릭 드래그로 이동 · 휠로 확대·축소 · 더블 클릭 또는 우클릭으로 노드 접기</div>
-          </section>
-
-          <aside class="detail-card" id="detail-card" aria-live="polite" aria-label="선택한 정보 상세" aria-hidden="true">
-            <div class="detail-topline">
-              <span class="detail-kicker"><span class="detail-kicker-icon" aria-hidden="true">✦</span> 노드 설명</span>
-              <button class="detail-close" id="detail-close" type="button" aria-label="상세 정보 닫기">×</button>
-            </div>
-            <div class="breadcrumb" id="breadcrumb">정보 지도 <span>/</span> 홈</div>
-            <div class="detail-heading">
-              <div class="detail-number" id="detail-number">00</div>
-              <div>
-                <h2 id="detail-title">서현고 정보</h2>
-                <p id="detail-summary">학교생활에 필요한 정보를 주제별로 모으는 정보 지도입니다.</p>
+              <div class="map-zoom-controls" role="group" aria-label="지도 확대·축소">
+                <button type="button" id="map-zoom-out" aria-label="지도 축소" title="축소">−</button>
+                <output id="map-zoom-level" aria-live="polite">100%</output>
+                <button type="button" id="map-zoom-in" aria-label="지도 확대" title="확대">+</button>
+                <button class="map-zoom-reset" type="button" id="map-zoom-reset">초기화</button>
               </div>
-            </div>
-            <div class="detail-divider"></div>
-            <div class="detail-content" id="detail-content"></div>
-            <section class="articles-panel" aria-label="등록된 글">
-              <div class="articles-heading">
-                <h3>등록된 안내</h3>
-                <span id="article-count">0</span>
-              </div>
-              <div class="article-list" id="article-list" aria-live="polite"></div>
-              <p class="writing-status" id="writing-status" hidden></p>
-              <div class="writer-tools" id="writer-tools" hidden>
-                <button class="new-article-button" id="new-article-button" type="button">＋ 이 주제에 글 쓰기</button>
-                <button class="new-article-button new-child-node-button" id="new-child-node-button" type="button">＋ 하위 노드 추가</button>
-              </div>
-              <form class="article-form child-node-form" id="child-node-form" hidden>
-                <p class="child-node-parent-label" id="child-node-parent-label"></p>
-                <label for="child-node-title">하위 노드 이름</label>
-                <input id="child-node-title" name="title" maxlength="100" required>
-                <label for="child-node-summary">짧은 설명</label>
-                <input id="child-node-summary" name="summary" maxlength="180" required>
-                <label for="child-node-guidance">상세 안내 <span>(선택)</span></label>
-                <textarea id="child-node-guidance" name="guidance" rows="4" maxlength="10000"></textarea>
-                <label for="child-node-source">출처 링크 <span>(선택)</span></label>
-                <input id="child-node-source" name="source_url" type="url" placeholder="https://...">
-                <p class="child-node-note">작성 허용 기간에 저장하면 모든 방문자에게 바로 공개돼요.</p>
-                <div class="article-form-actions">
-                  <button class="save-article-button" type="submit">하위 노드 저장</button>
-                  <button id="cancel-child-node-button" type="button">취소</button>
-                </div>
-              </form>
-              <form class="article-form" id="article-form" hidden>
-                <label for="article-title">제목</label>
-                <input id="article-title" name="title" maxlength="160" required>
-                <label for="article-body">내용</label>
-                <textarea id="article-body" name="body" rows="6" maxlength="20000" required></textarea>
-                <label for="article-source">출처 링크 <span>(선택)</span></label>
-                <input id="article-source" name="source_url" type="url" placeholder="https://...">
-                <label class="publish-toggle"><input id="article-published" name="published" type="checkbox" checked> 저장 후 공개</label>
-                <div class="article-form-actions">
-                  <button class="save-article-button" type="submit">저장</button>
-                  <button class="cancel-article-button" id="cancel-article-button" type="button">취소</button>
-                </div>
-              </form>
+              <div class="mobile-map-list" id="mobile-map-list" aria-label="정보 주제 목록"></div>
+              <div class="interaction-hint"><span aria-hidden="true">✦</span> 좌클릭 드래그로 이동 · 휠로 확대·축소 · 더블 클릭 또는 우클릭으로 노드 접기</div>
             </section>
-            <div class="detail-meta">
-              <div class="meta-item">
-                <span class="meta-label">출처</span>
-                <p id="detail-source">공식 자료를 확인한 뒤 링크를 추가해 주세요.</p>
+
+            <aside class="detail-card" id="detail-card" aria-live="polite" aria-label="선택한 정보 상세" aria-hidden="true">
+              <div class="detail-topline">
+                <span class="detail-kicker"><span class="detail-kicker-icon" aria-hidden="true">✦</span> 노드 설명</span>
+                <button class="detail-close" id="detail-close" type="button" aria-label="상세 정보 닫기">×</button>
               </div>
-              <div class="meta-item">
-                <span class="meta-label">마지막 업데이트</span>
-                <p id="detail-updated">등록 전</p>
+              <div class="breadcrumb" id="breadcrumb">정보 지도 <span>/</span> 홈</div>
+              <div class="detail-heading">
+                <div class="detail-number" id="detail-number">00</div>
+                <div>
+                  <h2 id="detail-title">서현고 정보</h2>
+                  <p id="detail-summary">학교생활에 필요한 정보를 주제별로 모으는 정보 지도입니다.</p>
+                </div>
               </div>
-            </div>
-            <div class="detail-footnote"><span aria-hidden="true">ⓘ</span> 실제 안내와 출처는 확인 후 등록해 주세요.</div>
-          </aside>
+              <div class="detail-divider"></div>
+              <div class="detail-content" id="detail-content"></div>
+              <template id="review-write-template">
+                <div class="review-write-panel">
+                  <div class="review-login-prompt" id="review-login-prompt" hidden>
+                    <p>후기를 쓰려면 Google 로그인이 필요해요.</p>
+                    <button class="new-article-button" type="button" data-review-login>Google 로그인</button>
+                  </div>
+                  <form class="article-form review-detail-form" id="review-form" hidden>
+                    <label for="review-node">관련 정보 노드</label>
+                    <select id="review-node" name="node_id" required></select>
+                    <label for="review-title">짧은 제목</label>
+                    <input id="review-title" name="title" maxlength="40" autocomplete="off" placeholder="후기를 한 줄로 요약해 주세요">
+                    <p class="review-counter"><span id="review-title-count">0</span> / 40자</p>
+                    <label for="review-body">후기 본문</label>
+                    <textarea id="review-body" name="body" maxlength="300" rows="4" placeholder="짧은 경험이나 도움이 된 팁을 적어 주세요"></textarea>
+                    <p class="review-counter"><span id="review-body-count">0</span> / 300자</p>
+                    <p class="review-privacy-note">실명, 이메일, 학번, 연락처 등 개인정보는 적지 말아 주세요. 공개 후기에는 작성자 정보가 표시되지 않아요.</p>
+                    <div class="review-preview" id="review-preview" hidden></div>
+                    <div class="article-form-actions review-form-actions">
+                      <button type="button" data-review-preview>미리보기</button>
+                      <button type="button" id="review-save-draft-button">임시 저장</button>
+                      <button class="save-article-button" type="submit">후기 등록</button>
+                    </div>
+                  </form>
+                  <section class="review-private-section" aria-labelledby="my-reviews-title">
+                    <h3 id="my-reviews-title">내가 쓴 후기</h3>
+                    <div class="my-review-list" id="my-review-list"></div>
+                  </section>
+                </div>
+              </template>
+              <section class="articles-panel" aria-label="등록된 정보 안내">
+                <div class="articles-heading">
+                  <h3>등록된 안내</h3>
+                  <span id="article-count">0</span>
+                </div>
+                <div class="article-list" id="article-list" aria-live="polite"></div>
+                <div class="writer-tools" id="writer-tools" hidden>
+                  <button class="new-article-button" id="new-article-button" type="button">＋ 이 주제에 글 쓰기</button>
+                  <button class="new-article-button new-child-node-button" id="new-child-node-button" type="button">＋ 하위 노드 추가</button>
+                </div>
+                <form class="article-form child-node-form" id="child-node-form" hidden>
+                  <p class="child-node-parent-label" id="child-node-parent-label"></p>
+                  <label for="child-node-title">하위 노드 이름</label>
+                  <input id="child-node-title" name="title" maxlength="100" required>
+                  <label for="child-node-summary">짧은 설명</label>
+                  <input id="child-node-summary" name="summary" maxlength="180" required>
+                  <label for="child-node-guidance">상세 안내 <span>(선택)</span></label>
+                  <textarea id="child-node-guidance" name="guidance" rows="4" maxlength="10000"></textarea>
+                  <label for="child-node-source">출처 링크 <span>(선택)</span></label>
+                  <input id="child-node-source" name="source_url" type="url" placeholder="https://...">
+                  <p class="child-node-note">저장하면 모든 방문자에게 바로 공개돼요.</p>
+                  <div class="article-form-actions">
+                    <button class="save-article-button" type="submit">하위 노드 저장</button>
+                    <button id="cancel-child-node-button" type="button">취소</button>
+                  </div>
+                </form>
+                <form class="article-form" id="article-form" hidden>
+                  <label for="article-title">제목</label>
+                  <input id="article-title" name="title" maxlength="160" required>
+                  <label for="article-body">내용</label>
+                  <textarea id="article-body" name="body" rows="6" maxlength="20000" required></textarea>
+                  <label for="article-source">출처 링크 <span>(선택)</span></label>
+                  <input id="article-source" name="source_url" type="url" placeholder="https://...">
+                  <p class="child-node-note">저장하면 모든 방문자에게 바로 공개돼요.</p>
+                  <div class="article-form-actions">
+                    <button class="save-article-button" type="submit">저장</button>
+                    <button class="cancel-article-button" id="cancel-article-button" type="button">취소</button>
+                  </div>
+                </form>
+              </section>
+              <div class="detail-meta">
+                <div class="meta-item">
+                  <span class="meta-label">출처</span>
+                  <p id="detail-source">공식 자료를 확인한 뒤 링크를 추가해 주세요.</p>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">마지막 업데이트</span>
+                  <p id="detail-updated">등록 전</p>
+                </div>
+              </div>
+              <div class="detail-footnote"><span aria-hidden="true">ⓘ</span> 실제 안내와 출처는 확인 후 등록해 주세요.</div>
+            </aside>
+          </div>
+
         </section>
 
         <div class="app-toast" id="app-toast" role="status" aria-live="polite" hidden></div>
       </main>
 
-      <dialog class="admin-settings-dialog" id="admin-settings-dialog" aria-labelledby="admin-settings-title">
-        <div class="admin-dialog-heading">
-          <div>
-            <span class="admin-dialog-kicker">ADMIN CONTROL</span>
-            <h2 id="admin-settings-title">글쓰기 기간 설정</h2>
-          </div>
-          <button class="admin-dialog-close" id="admin-settings-close" type="button" aria-label="관리자 설정 닫기">×</button>
-        </div>
-        <p class="admin-dialog-status" id="writing-period-status" aria-live="polite">설정을 불러오는 중이에요.</p>
-        <form id="admin-writing-form" class="admin-writing-form">
-          <label for="writing-start-at">작성 시작 시각 <span>(한국시간)</span></label>
-          <input id="writing-start-at" type="datetime-local" step="60" required>
-          <label for="writing-end-at">작성 종료 시각 <span>(한국시간)</span></label>
-          <input id="writing-end-at" type="datetime-local" step="60" required>
-          <div class="admin-dialog-actions">
-            <button class="admin-save-button" type="submit">기간 저장</button>
-            <button class="admin-toggle-button" id="writing-toggle-button" type="button">작성 허용 시작</button>
-          </div>
-        </form>
-        <p class="admin-dialog-note">기간이 비어 있거나 끝나면 글을 쓸 수 없어요. 모든 시각은 Asia/Seoul 기준으로 적용돼요.</p>
-      </dialog>
     </div>
   </body>
 </html>

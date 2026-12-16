@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="363" height="235" viewBox="0 0 363 235" role="img" aria-labelledby="title">
+  <title id="title">위키 후기 노드 후보: 메모와 펜</title>
+  <image href="../web/crown-node.png" x="0" y="0" width="363" height="235" preserveAspectRatio="none"/>
+  <path d="M157 29h38l12 12v37h-50Z" fill="#fff" stroke="#17118E" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M195 30v12h12" fill="#AAF1FB" stroke="#17118E" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M165 49h25M165 58h24M165 67h17" fill="none" stroke="#17118E" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="m190 71 19-22a4 4 0 0 1 6-.3l3.4 3.1a4 4 0 0 1 .2 5.8l-19.5 21-13 4Z" fill="#FDD504" stroke="#17118E" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="m185 82 2-12 9 8Z" fill="#17118E"/>
+</svg>

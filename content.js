@@ -103,16 +103,19 @@ window.SEOHYUN_INFO = {
     {
       id: "activities",
       number: "03",
-      title: "동아리·학생 참여",
-      subtitle: "학생 활동",
-      summary: "동아리와 학생 참여 안내는 학생들이 작성할 예정입니다.",
-      overview: "동아리와 학생 참여 안내는 학생들이 확인한 내용과 출처를 덧붙여 작성할 예정입니다.",
+      title: "동아리",
+      subtitle: "동아리 안내",
+      summary: "서현고 동아리 정보를 모으는 주제입니다.",
+      overview: "동아리별 소개와 활동 정보를 확인할 수 있는 가지입니다.",
       sourceUrl: "",
       updatedAt: "2026.11.09",
       topics: [
-        { id: "clubs", title: "동아리 안내", summary: "학생들이 동아리와 가입 정보를 작성할 예정이에요.", guidance: "동아리 목록이나 가입 시기를 임의로 채우지 않았습니다. 학생들이 확인된 활동 소개, 모집 시기, 신청 방법과 출처를 작성해 주세요." },
-        { id: "student-council", title: "학생 참여", summary: "학생회와 자치 활동 안내를 모아요.", guidance: "학교가 공개한 학생회·자치 활동의 역할과 참여 방법을 확인해 정리해 주세요." },
-        { id: "join-activities", title: "참여 방법", summary: "활동에 참여하는 경로를 안내해요.", guidance: "신청 기간, 신청 경로, 담당 부서 등 공개된 참여 정보를 최신 공지와 함께 입력해 주세요." }
+        {
+          id: "club-shic",
+          title: "SHIC",
+          summary: "바이브 코딩, 파이썬 등을 주로 다루는 동아리예요.",
+          guidance: "바이브 코딩과 파이썬 등을 주로 다루는 동아리입니다. (학생 제공 소개)"
+        }
       ]
     }
   ]

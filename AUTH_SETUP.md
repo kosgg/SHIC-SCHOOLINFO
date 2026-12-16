@@ -1,13 +1,23 @@
-# Google sign-in, article writing, and administrator settings
+# Google sign-in and instant publishing
 
-Published articles remain readable without signing in. Google sign-in lets users read their own drafts and create, edit, or delete their own articles only while the administrator-controlled writing period is open. PostgreSQL row-level security enforces the same rules, so hiding the form is not the security boundary.
+Anyone can read published articles without signing in. A verified Google login is required to create, edit, or delete your own articles and add map nodes. New articles are published immediately; there is no administrator approval queue or writing-time window. PostgreSQL row-level security enforces the same rules.
 
 ## Database setup
 
-- For the existing Supabase project, run `supabase/migrations/20261109_admin_writing_window.sql` in its SQL Editor. It adds a closed writing-period setting and replaces the old write policies without deleting article rows or the existing writer allowlist.
-- To enable adding child nodes to the map, also run `supabase/migrations/20261112_add_school_map_nodes.sql`. It creates a public-readable node table and permits inserts only for Google-authenticated users while the writing period is open.
-- For a new project, run `supabase/schema.sql`.
-- The old `private.writer_allowlist` table and its rows are retained for compatibility. Current policies do not read it. The old `is_authorized_writer()` RPC is revoked from client roles by the migration.
+- For the existing Supabase project, run `supabase/migrations/20261214_google_users_publish_immediately.sql` in its SQL Editor. It removes writing-window requirements from article and child-node policies, requires new articles to be published, and disables the old schedule RPCs.
+- The migration retains existing article rows, the old writing settings, and `private.writer_allowlist`; none of the retained settings or allowlist rows control writing.
+- Existing unpublished articles stay private to their authors. Editing and saving one publishes it. New articles cannot be saved as private drafts.
+- For a new project, run `supabase/schema.sql`, which uses the same login-only, instant-publish policy.
+- The child-node table is created by `supabase/migrations/20261112_add_school_map_nodes.sql` on existing projects. Run that migration first if it has not been applied yet.
+
+## Student review graph
+
+- For the existing project, run `supabase/migrations/20261214_student_reviews.sql` after the instant-publishing migration, then run `supabase/migrations/20261214_student_reviews_direct_publish.sql`. If the review table and moderation policies were already created, run only the direct-publish migration.
+- Reviews remain in their own `student_reviews` table and do not alter `school_articles` or information posts.
+- The map has one `후기 둘러보기` node under `학생 후기`. It shows up to five recent public reviews at a time and offers a `더 보기` node; the same detail panel contains the writing form.
+- Signed-in Google users can save drafts or publish a review immediately. The administrator review queue has been removed. The upgrade migration preserves older pending/rejected content by changing those rows to private drafts, which their authors can edit and publish themselves.
+- Public review cards contain no author name, email, student number, or author ID. The table stores an internal `author_id` for ownership checks; public table grants omit that column, and a restricted RPC returns only the signed-in author's own reviews and statuses.
+- On a new project, `supabase/schema.sql` also defines the review table and policies.
 
 ## Google OAuth
 
@@ -15,12 +25,4 @@ Enable Google in Supabase Auth and configure it with the Web OAuth Client ID and
 
 The client-side `supabase-config.js` contains only the Supabase URL and publishable/anon key. Never place a service-role key, Google Client Secret, or other server secret in browser code or GitHub.
 
-## Administrator and writing period
-
-- The sole administrator is the verified Google account `hongsg821@gmail.com`.
-- The administrator opens **글쓰기 설정**, enters a start and end time in Korea time, saves the period, then enables writing. Turning it off immediately denies writes; the database also closes automatically at the end time.
-- The start and end times are stored as `timestamptz` values in `private.article_writing_settings`. The UI explicitly parses and displays `Asia/Seoul`; the database compares absolute timestamps.
-- New installations begin with an empty, closed period. Users cannot write until the administrator sets both times and opens the period.
-- Admin-only RPCs return or update the schedule. Other authenticated users can only query whether writing is currently open; they cannot read the scheduled start/end values or modify them.
-
-The Google OAuth provider must also allow the intended audience. During Google OAuth testing, only listed test users may be able to sign in; configure production audience access when the site is ready for broader use.
+The Google OAuth provider must allow the intended audience. During Google OAuth testing, only listed test users may be able to sign in; configure production audience access when the site is ready for broader use.

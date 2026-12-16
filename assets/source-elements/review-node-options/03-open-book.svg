@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="363" height="235" viewBox="0 0 363 235" role="img" aria-labelledby="title">
+  <title id="title">위키 후기 노드 후보: 펼친 책과 인용 표시</title>
+  <image href="../web/crown-node.png" x="0" y="0" width="363" height="235" preserveAspectRatio="none"/>
+  <path d="M145 39c13-7 27-6 37 2v36c-10-8-24-10-37-4Z" fill="#fff" stroke="#17118E" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M182 41c10-8 24-9 37-2v34c-13-6-27-4-37 4Z" fill="#fff" stroke="#17118E" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M182 41v36M152 49c9-4 18-3 24 1M152 58c9-4 18-3 24 1M188 50c7-4 16-5 24-2M188 59c7-4 16-5 24-2" fill="none" stroke="#17118E" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M180 23c2.4 5 3.7 6.2 8.8 8.3-5.1 2.1-6.4 3.4-8.8 8.4-2.3-5-3.6-6.3-8.7-8.4 5.1-2.1 6.4-3.3 8.7-8.3Z" fill="#FDD504" stroke="#17118E" stroke-width="2" stroke-linejoin="round"/>
+</svg>

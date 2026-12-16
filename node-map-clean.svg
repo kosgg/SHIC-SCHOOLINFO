@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1800" viewBox="0 0 1440 1800">
+  <defs>
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#07117A" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <!-- Canvas and hand-drawn palette, cleaned into consistent geometry -->
+  <rect width="1440" height="1800" fill="#1718E8"/>
+  <rect x="28" y="28" width="1384" height="1744" rx="24" fill="none" stroke="#F7D936" stroke-width="8"/>
+  <rect x="48" y="48" width="1344" height="1704" rx="18" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.72"/>
+
+  <!-- Small corner accents -->
+  <path d="M50 100 Q50 54 96 54" fill="none" stroke="#F7D936" stroke-width="6" stroke-linecap="round"/>
+  <path d="M1390 100 Q1390 54 1344 54" fill="none" stroke="#F7D936" stroke-width="6" stroke-linecap="round"/>
+  <path d="M50 1700 Q50 1746 96 1746" fill="none" stroke="#F7D936" stroke-width="6" stroke-linecap="round"/>
+  <path d="M1390 1700 Q1390 1746 1344 1746" fill="none" stroke="#F7D936" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- Header -->
+  <text x="112" y="126" fill="#FFFFFF" font-family="Pretendard, 'Malgun Gothic', 'Noto Sans KR', sans-serif" font-size="44" font-weight="700" letter-spacing="-1">노드 구조</text>
+  <path d="M1240 91 H1320 M1240 119 H1320 M1240 147 H1320" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.9"/>
+
+  <!-- Connectors sit behind the nodes -->
+  <g fill="none" stroke="#9BDCE8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M485 326 V405"/>
+    <path d="M485 590 V674"/>
+  </g>
+  <g fill="none" stroke="#F7D936" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M485 1125 V1214 H310 V1278"/>
+    <path d="M485 1125 V1214 H685 V1290"/>
+  </g>
+  <g fill="#F7D936">
+    <circle cx="485" cy="1214" r="9"/>
+  </g>
+
+  <!-- Top search-like node -->
+  <g filter="url(#softShadow)">
+    <rect x="120" y="186" width="730" height="140" rx="0" fill="#1119B8" stroke="#FFFFFF" stroke-width="5"/>
+    <path d="M145 337 H825" stroke="#F7D936" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round">
+    <circle cx="178" cy="246" r="22"/>
+    <path d="M194 263 L211 280"/>
+  </g>
+  <text x="236" y="260" fill="#FFFFFF" font-family="Pretendard, 'Malgun Gothic', 'Noto Sans KR', sans-serif" font-size="36" font-weight="600" dominant-baseline="middle">상위 노드</text>
+
+  <!-- Intermediate circular node -->
+  <g filter="url(#softShadow)">
+    <circle cx="485" cy="495" r="94" fill="#1718E8" stroke="#F7D936" stroke-width="9"/>
+    <circle cx="485" cy="495" r="81" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.82"/>
+  </g>
+  <text x="485" y="504" fill="#FFFFFF" font-family="Pretendard, 'Malgun Gothic', 'Noto Sans KR', sans-serif" font-size="29" font-weight="600" text-anchor="middle" dominant-baseline="middle">연결 노드</text>
+
+  <!-- Central diamond node -->
+  <g filter="url(#softShadow)">
+    <path d="M485 675 L710 900 L485 1125 L260 900 Z" fill="#F7D936" stroke="#FFFFFF" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M485 700 L685 900 L485 1100 L285 900 Z" fill="none" stroke="#D9B91F" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+  <circle cx="485" cy="900" r="10" fill="#1718E8"/>
+  <text x="485" y="882" fill="#11183E" font-family="Pretendard, 'Malgun Gothic', 'Noto Sans KR', sans-serif" font-size="48" font-weight="800" text-anchor="middle" dominant-baseline="middle">중앙</text>
+  <text x="485" y="940" fill="#11183E" font-family="Pretendard, 'Malgun Gothic', 'Noto Sans KR', sans-serif" font-size="48" font-weight="800" text-anchor="middle" dominant-baseline="middle">노드</text>
+
+  <!-- Lower branch nodes follow the original jagged badge and crown-shield outlines -->
+  <g filter="url(#softShadow)">
+    <path d="M310 1278 L339 1307 L365 1293 L390 1328 L418 1309 L441 1340 L472 1343 L447 1372 L480 1398 L447 1424 L465 1453 L428 1456 L409 1483 L377 1474 L349 1506 L322 1481 L310 1513 L298 1481 L271 1506 L243 1474 L211 1483 L192 1456 L155 1453 L173 1424 L140 1398 L173 1372 L148 1343 L179 1340 L202 1309 L230 1328 L255 1293 L281 1307 Z" fill="#1119B8" stroke="#FFFFFF" stroke-width="13" stroke-linejoin="miter"/>
+    <path d="M310 1296 L332 1318 L354 1305 L378 1337 L401 1321 L421 1349 L447 1352 L427 1376 L460 1398 L427 1422 L444 1447 L410 1450 L393 1471 L374 1462 L346 1488 L322 1465 L310 1490 L298 1465 L274 1488 L246 1462 L227 1471 L210 1450 L176 1447 L193 1422 L160 1398 L193 1376 L173 1352 L199 1349 L219 1321 L242 1337 L266 1305 L288 1318 Z" fill="none" stroke="#F7D936" stroke-width="6" stroke-linejoin="miter"/>
+    <path d="M520 1315 C557 1315 586 1310 620 1315 C642 1318 650 1335 666 1315 Q685 1287 704 1315 C720 1335 728 1318 750 1315 C784 1310 813 1315 850 1315 L862 1409 L846 1445 L685 1505 L524 1445 L508 1409 Z" fill="#1119B8" stroke="#FFFFFF" stroke-width="13" stroke-linejoin="miter"/>
+    <path d="M535 1330 C570 1330 595 1324 621 1330 C642 1334 651 1348 668 1328 Q685 1307 702 1328 C719 1348 728 1334 749 1330 C775 1324 800 1330 835 1330 L846 1405 L833 1433 L685 1487 L537 1433 L524 1405 Z" fill="none" stroke="#F7D936" stroke-width="6" stroke-linejoin="miter"/>
+  </g>
+  <text x="310" y="1401" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="48" font-weight="700" text-anchor="middle" dominant-baseline="middle" letter-spacing="2">SHHS</text>
+  <text x="685" y="1401" fill="#FFFFFF" font-family="Pretendard, 'Malgun Gothic', 'Noto Sans KR', sans-serif" font-size="46" font-weight="700" text-anchor="middle" dominant-baseline="middle">서현고</text>
+
+  <!-- Mint notes / choices panel -->
+  <g filter="url(#softShadow)">
+    <path d="M965 675 H1345 V1575 H982 L950 1530 L960 1430 L940 1270 L952 1010 L940 835 Z" fill="#C7F1E4" stroke="#101936" stroke-width="5" stroke-linejoin="miter"/>
+    <path d="M979 692 H1328 V1558 H991 L968 1520 L978 1430 L958 1270 L970 1012 L958 845 Z" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.72" stroke-linejoin="miter"/>
+  </g>
+  <text x="990" y="770" fill="#11183E" font-family="Pretendard, 'Malgun Gothic', 'Noto Sans KR', sans-serif" font-size="36" font-weight="800">선택지 내용들</text>
+  <path d="M990 804 H1295" stroke="#88CBB3" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Straight note rules keep the mint panel open like the source sketch -->
+  <g fill="none" stroke="#8CBBAA" stroke-width="4" stroke-linecap="square" opacity="0.85">
+    <path d="M1007 890 H1290 M1007 934 H1260 M1007 978 H1215"/>
+    <path d="M1007 1080 H1290 M1007 1124 H1260 M1007 1168 H1215"/>
+    <path d="M1007 1270 H1290 M1007 1314 H1260 M1007 1358 H1215"/>
+  </g>
+  <g fill="#1718E8">
+    <path d="M990 880 L1001 891 L990 902 L979 891 Z"/>
+    <path d="M990 1070 L1001 1081 L990 1092 L979 1081 Z"/>
+    <path d="M990 1260 L1001 1271 L990 1282 L979 1271 Z"/>
+  </g>
+
+  <!-- Small color key -->
+  <circle cx="1010" cy="1460" r="7" fill="#1718E8"/>
+  <text x="1030" y="1468" fill="#3B5670" font-family="Pretendard, 'Malgun Gothic', 'Noto Sans KR', sans-serif" font-size="21" font-weight="600">설명 / 메모 영역</text>
+</svg>
