@@ -1491,6 +1491,21 @@ html[data-theme="night"] .mobile-topic-node > span:last-child:not(:first-of-type
 .root-node.is-selected,
 html[data-theme="night"] .root-node.is-selected { box-shadow: none; }
 
+/* Keep the logo artwork free of rectangular shadows in every interaction state. */
+.root-node,
+.root-node:hover,
+.root-node.is-selected,
+.root-node:focus-visible,
+html[data-theme="night"] .root-node,
+html[data-theme="night"] .root-node:hover,
+html[data-theme="night"] .root-node.is-selected,
+html[data-theme="night"] .root-node:focus-visible {
+  box-shadow: none;
+  filter: none;
+  outline: none;
+  background: transparent;
+}
+
 .category-node.subcategory-node,
 .topic-node { isolation: isolate; }
 .category-node.subcategory-node::before,
