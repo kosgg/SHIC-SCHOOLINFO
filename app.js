@@ -60,7 +60,6 @@
   let myReviewLoadToken = 0;
   let currentStudentReviews = [];
   let myReviewMessage = "";
-  let reviewGraphNodes = [];
   const reviewPageState = new Map();
   let editingReviewId = null;
   let lastInformationNodeId = "school";
@@ -82,6 +81,20 @@
   let mapInitialPositioned = false;
   let suppressedDragClick = null;
   let suppressedDragClickTimer = null;
+
+  function addClubLogo(button, node, className, nodeScale) {
+    if (!node.logoUrl) return;
+    button.classList.add("has-club-logo");
+    button.style.setProperty("--club-logo-size", Math.round(34 * nodeScale) + "px");
+    button.style.setProperty("--club-logo-inset", Math.round(29 * nodeScale) + "px");
+    const logo = document.createElement("img");
+    logo.className = className;
+    logo.src = node.logoUrl;
+    logo.alt = "";
+    logo.setAttribute("aria-hidden", "true");
+    logo.loading = "lazy";
+    button.appendChild(logo);
+  }
 
   function makeNodeButton(node, className, smallLabel) {
     const button = document.createElement("button");
@@ -105,6 +118,7 @@
         ? "assets/source-elements/web/crown-node.png"
         : "assets/source-elements/web/oval-node.png");
     button.appendChild(nodeShape);
+    if (className === "topic-node") addClubLogo(button, node, "club-node-logo", nodeScale);
 
     if (smallLabel) {
       const mark = document.createElement("span");
@@ -252,8 +266,8 @@
       {
         id: "join-activities",
         title: "참여 방법",
-        summary: "활동에 참여하는 경로를 안내해요.",
-        guidance: "신청 기간, 신청 경로, 담당 부서 등 공개된 참여 정보를 최신 공지와 함께 입력해 주세요.",
+        summary: "관심 있는 활동에 참여하고 경험을 나누는 방법을 안내해요.",
+        guidance: "동아리·행사 등 참여하려는 활동의 신청 기간과 경로는 해당 공지에서 확인해 주세요. 참여 후기는 ‘후기 둘러보기’에서 읽고, 짧은 후기로 경험을 나눌 수 있어요.",
         topLevelParentId: reviewCategory.id,
         parentTitle: reviewCategory.title,
         branchAngle: 0
@@ -289,13 +303,6 @@
       }
     }
 
-    reviewGraphNodes.forEach(function (node) {
-      if (!nodeIndex.has(node.parentNodeId)) return;
-      const parent = nodeIndex.get(node.parentNodeId);
-      node.topLevelParentId = reviewRootId;
-      node.parentTitle = parent.title;
-      addNodeToTree(node, node.parentNodeId, "topic");
-    });
   }
 
   function getNodeChildren(nodeOrId) {
@@ -785,7 +792,7 @@
     const node = nodeIndex.get(id);
     if (!node) return;
     let revealed = false;
-    if (["root", "browse", "more"].includes(node.reviewType)) revealed = collapsedBranches.delete(id) || revealed;
+    if (["root", "browse"].includes(node.reviewType)) revealed = collapsedBranches.delete(id) || revealed;
     let parentId = node.parentId;
     while (parentId) {
       revealed = collapsedBranches.delete(parentId) || revealed;
@@ -806,7 +813,6 @@
     updateDetail(node);
     if (!(options && options.skipReviewLoad)) {
       if (node.reviewType === "browse") loadReviewPage(node, 0);
-      else if (node.reviewType === "more") loadReviewPage(node, node.pageOffset);
     }
     requestAnimationFrame(drawConnections);
     if (options && options.openDetail) {
@@ -875,13 +881,36 @@
     content.replaceChildren();
     if (node.reviewType === "item") {
       addContentBlock(content, "학생 후기", node.reviewRecord.body);
-    } else if (node.reviewType === "browse" || node.reviewType === "more") {
+    } else if (node.reviewType === "browse") {
       const description = document.createElement("p");
       description.className = "detail-description";
       description.textContent = node.summary;
       content.appendChild(description);
       const state = reviewPageState.get(node.id);
-      if (state) addContentBlock(content, "후기 목록", state.message);
+      if (state) {
+        if (state.message) addContentBlock(content, "후기 목록", state.message);
+        if (state.rows && state.rows.length) {
+          const heading = document.createElement("div");
+          heading.className = "content-label";
+          heading.textContent = "최근 공개 후기";
+          content.appendChild(heading);
+          const list = document.createElement("div");
+          list.className = "review-browse-list";
+          state.rows.forEach(function (review) {
+            list.appendChild(makeReviewStatusCard(review, false));
+          });
+          content.appendChild(list);
+        }
+        if (state.hasMore) {
+          const moreButton = document.createElement("button");
+          moreButton.type = "button";
+          moreButton.className = "review-more-button";
+          moreButton.dataset.reviewMore = String(state.nextOffset || state.rows.length);
+          moreButton.textContent = state.isLoadingMore ? "불러오는 중…" : "후기 더 보기";
+          moreButton.disabled = Boolean(state.isLoadingMore);
+          content.appendChild(moreButton);
+        }
+      }
     } else if (isRoot || node.kind === "category") {
       const description = document.createElement("p");
       description.className = "detail-description";
@@ -895,7 +924,7 @@
       heading.className = "content-label";
       heading.textContent = node.reviewType === "root"
         ? "후기·참여 안내"
-        : (node.reviewType === "browse" || node.reviewType === "more" ? "공개 후기 노드" : (isRoot ? "정보 주제" : "하위 정보"));
+        : (node.reviewType === "browse" ? "후기 둘러보기" : (isRoot ? "정보 주제" : "하위 정보"));
       content.appendChild(heading);
       const items = document.createElement("div");
       items.className = "detail-topic-list";
@@ -1309,33 +1338,22 @@
     }
   }
 
-  function clearReviewGraphBranch(parentId) {
-    const removeIds = new Set();
-    function collect(parent) {
-      reviewGraphNodes.forEach(function (node) {
-        if (node.parentNodeId !== parent || removeIds.has(node.id)) return;
-        removeIds.add(node.id);
-        collect(node.id);
-      });
-    }
-    collect(parentId);
-    reviewGraphNodes = reviewGraphNodes.filter(function (node) { return !removeIds.has(node.id); });
-    removeIds.forEach(function (id) {
-      reviewPageState.delete(id);
-      collapsedBranches.delete(id);
-      collapsedLeaves.delete(id);
-      knownBranchNodeIds.delete(id);
-    });
-  }
-
   async function loadReviewPage(parentNode, offset) {
     const parentId = parentNode.id;
     const loadToken = ++reviewGraphLoadToken;
-    const isFirstPage = parentNode.reviewType === "browse";
-    reviewPageState.set(parentId, { message: "공개 후기를 불러오는 중이에요…" });
+    const previousState = reviewPageState.get(parentId);
+    const isLoadingMore = offset > 0;
+    const existingRows = isLoadingMore && previousState ? previousState.rows || [] : [];
+    reviewPageState.set(parentId, {
+      message: isLoadingMore ? "추가 후기를 불러오는 중이에요…" : "공개 후기를 불러오는 중이에요…",
+      rows: existingRows,
+      hasMore: isLoadingMore && Boolean(previousState && previousState.hasMore),
+      nextOffset: offset,
+      isLoadingMore: isLoadingMore
+    });
     if (selectedId === parentId) updateDetail(parentNode);
     if (!supabaseClient) {
-      reviewPageState.set(parentId, { message: "후기를 불러오려면 Supabase 연결이 필요해요." });
+      reviewPageState.set(parentId, { message: "후기를 불러오려면 Supabase 연결이 필요해요.", rows: existingRows, hasMore: false });
       if (selectedId === parentId) updateDetail(parentNode);
       return;
     }
@@ -1351,57 +1369,27 @@
       reviewPageState.set(parentId, {
         message: missingTable
           ? "후기 테이블이 준비되지 않았어요. 관리자에게 Supabase 후기 설정 실행을 요청해 주세요."
-          : "후기를 불러오지 못했어요. Supabase 권한을 확인해 주세요."
+          : "후기를 불러오지 못했어요. Supabase 권한을 확인해 주세요.",
+        rows: existingRows,
+        hasMore: isLoadingMore && Boolean(previousState && previousState.hasMore),
+        nextOffset: offset
       });
       if (selectedId === parentId) updateDetail(nodeIndex.get(parentId));
       return;
     }
     const rows = result.data || [];
     const shownRows = rows.slice(0, 5);
-    const hasMore = rows.length > 5;
-    clearReviewGraphBranch(parentId);
-    shownRows.forEach(function (row) {
-      const graphNode = {
-        id: "review-item-" + row.id,
-        parentNodeId: parentId,
-        title: row.title,
-        summary: "공개 후기 · " + formatArticleDate(row.created_at),
-        reviewType: "item",
-        reviewRecord: row,
-        updatedAt: formatArticleDate(row.created_at),
-        branchAngle: parentNode.branchAngle == null ? 0 : parentNode.branchAngle
-      };
-      reviewGraphNodes.push(graphNode);
-    });
-    if (hasMore) {
-      reviewGraphNodes.push({
-        id: "review-more-" + parentId + "-" + (offset + 5),
-        parentNodeId: parentId,
-        title: "더 보기",
-        summary: "다음 후기 5개를 펼쳐요.",
-        reviewType: "more",
-        pageOffset: offset + 5,
-        branchAngle: parentNode.branchAngle == null ? 0 : parentNode.branchAngle
-      });
-    }
+    const accumulatedRows = existingRows.concat(shownRows);
     reviewPageState.set(parentId, {
       message: shownRows.length
-        ? "후기 제목 노드를 선택하면 본문을 볼 수 있어요."
-        : (offset === 0 ? "아직 공개된 후기가 없어요." : "더 불러올 후기가 없어요.")
+        ? ""
+        : (offset === 0 ? "아직 공개된 후기가 없어요." : "더 불러올 후기가 없어요."),
+      rows: accumulatedRows,
+      hasMore: rows.length > 5,
+      nextOffset: offset + shownRows.length,
+      isLoadingMore: false
     });
-    if (isFirstPage || parentNode.reviewType === "more") {
-      knownBranchNodeIds.add(parentId);
-      collapsedBranches.delete(parentId);
-      collapsedLeaves.delete(parentId);
-    }
-    renderTree();
-    applyCollapseState();
-    const activeNode = nodeIndex.get(selectedId);
-    if (activeNode) {
-      updateActiveNodeClasses(activeNode);
-      if (selectedId === parentId) updateDetail(activeNode);
-    }
-    requestAnimationFrame(drawConnections);
+    if (selectedId === parentId) updateDetail(nodeIndex.get(parentId));
   }
 
   function resetArticleEditor() {
@@ -1697,6 +1685,12 @@
     saveStudentReview("published");
   });
   detailCard.addEventListener("click", function (event) {
+    const reviewMoreButton = event.target.closest("[data-review-more]");
+    if (reviewMoreButton) {
+      const browseNode = nodeIndex.get(reviewBrowseId);
+      if (browseNode) loadReviewPage(browseNode, Number(reviewMoreButton.dataset.reviewMore) || 0);
+      return;
+    }
     const loginPrompt = event.target.closest("[data-review-login]");
     if (loginPrompt) {
       loginButton.click();

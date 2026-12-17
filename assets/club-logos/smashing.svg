@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="스매싱 아이콘">
+<rect x="5" y="5" width="86" height="86" rx="22" fill="#17118E" stroke="#FDD504" stroke-width="3"/>
+<g fill="none" stroke="#FDD504" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="35" cy="38" rx="13" ry="19" transform="rotate(-30 35 38)"/>
+  <path d="M44 53 62 73M29 23l15 19M23 32l19 19M25 47l20-16"/>
+  <path d="m65 21 13 5-10 17-8-7zM65 21l3 22M78 26l-10 17"/>
+</g><path d="m65 21 13 5" stroke="#AAF1FB" stroke-width="3" stroke-linecap="round"/>
+</svg>

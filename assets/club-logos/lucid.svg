@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="LUCID 아이콘">
+<rect x="5" y="5" width="86" height="86" rx="22" fill="#17118E" stroke="#FDD504" stroke-width="3"/>
+<g fill="none" stroke="#FDD504" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M25 53V45a23 23 0 0 1 46 0v8M25 50h8v19h-8a6 6 0 0 1-6-6v-7a6 6 0 0 1 6-6zM71 50h-8v19h8a6 6 0 0 0 6-6v-7a6 6 0 0 0-6-6z"/>
+  <path d="M43 32v21M43 32l16-4v21"/>
+</g><ellipse cx="39" cy="58" rx="6" ry="4.5" fill="#AAF1FB"/><ellipse cx="55" cy="54" rx="6" ry="4.5" fill="#FFFFFF"/>
+</svg>

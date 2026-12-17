@@ -1415,6 +1415,10 @@ html[data-theme="night"] .mobile-topic-node > span:last-child:not(:first-of-type
 .detail-card .review-private-section { display: grid; gap: 9px; padding-top: 12px; border-top: 1px solid rgba(23, 17, 142, .2); }
 .detail-card .review-private-section h3 { margin: 0; color: #17118E; font-size: 13px; font-weight: 700; }
 .detail-card .my-review-list { display: grid; gap: 9px; }
+.detail-card .review-browse-list { display: grid; gap: 9px; }
+.detail-card .review-more-button { justify-self: start; min-height: 34px; padding: 7px 12px; border: 1px solid rgba(23, 17, 142, .35); border-radius: 9px; color: #17118E; background: rgba(255, 255, 255, .8); font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
+.detail-card .review-more-button:hover { border-color: #17118E; background: #FFFFFF; }
+.detail-card .review-more-button:disabled { opacity: .65; cursor: wait; }
 .detail-card .student-review-card { min-width: 0; padding: 12px; border: 1px solid rgba(23, 17, 142, .2); border-radius: 12px; color: #17118E; background: rgba(255, 255, 255, .72); }
 .detail-card .student-review-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .detail-card .student-review-node-label { min-width: 0; overflow: hidden; color: #17118E; font-size: 10px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
@@ -1483,6 +1487,10 @@ html[data-theme="night"] .mobile-topic-node > span:last-child:not(:first-of-type
 #branches-layer { z-index: 4; }
 .map-stage > .root-node { z-index: 5; }
 
+/* Keep the selected logo's highlight clipped to its artwork, without a square button box. */
+.root-node.is-selected,
+html[data-theme="night"] .root-node.is-selected { box-shadow: none; }
+
 .category-node.subcategory-node,
 .topic-node { isolation: isolate; }
 .category-node.subcategory-node::before,
@@ -1511,3 +1519,22 @@ html[data-theme="night"] .mobile-topic-node > span:last-child:not(:first-of-type
 
 html[data-theme="night"] .category-node.subcategory-node::before,
 html[data-theme="night"] .topic-node::before { background: #17118E; }
+
+.topic-node.has-club-logo > .club-node-logo {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: var(--club-logo-inset, 29px);
+  display: block;
+  width: var(--club-logo-size, 34px);
+  height: var(--club-logo-size, 34px);
+  border-radius: 22%;
+  object-fit: contain;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.topic-node.has-club-logo .node-copy {
+  right: 14px;
+  left: calc(var(--club-logo-inset, 29px) + var(--club-logo-size, 34px) + 7px);
+}
+.topic-node.is-node-collapsed > .club-node-logo { display: none; }

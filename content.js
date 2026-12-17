@@ -3,11 +3,40 @@
  * 확인된 안내를 작성할 때 summary, guidance, sourceUrl, updatedAt 값을 수정하세요.
  * 학교의 사실 정보를 입력하기 전에는 공식 자료와 출처를 확인해 주세요.
  */
+const clubLogoFiles = {
+  "디베이터스": "debaters.svg",
+  "하람": "haram.svg",
+  "혜윰터": "hyeumteo.svg",
+  "배움이음": "learning-link.svg",
+  "ILE": "ile.svg",
+  "LUCID": "lucid.svg",
+  "프레임": "frame.svg",
+  "비비드": "vivid.svg",
+  "물링": "mulring.svg",
+  "뉴빈": "newbin.svg",
+  "벡터": "vector.svg",
+  "별한서리": "byeolhanseori.svg",
+  "스펙트라": "spectra.svg",
+  "파이": "pi.svg",
+  "알케미스트": "alchemist.svg",
+  "오펜하이머": "oppenheimer.svg",
+  "코드블루": "code-blue.svg",
+  "화생방": "hwasengbang.svg",
+  "TECHNE": "techne.svg",
+  "SHIC": "shic.svg",
+  "스매싱": "smashing.svg",
+  "축구부": "soccer.svg",
+  "DNA": "dna.svg",
+  "아우라": "aura.svg",
+  "방송부": "broadcasting.svg"
+};
+
 const makeClubTopics = function (branchId, titles) {
   return titles.map(function (title, index) {
     return {
       id: branchId + "-" + String(index + 1).padStart(2, "0"),
       title: title,
+      logoUrl: clubLogoFiles[title] ? "assets/club-logos/" + clubLogoFiles[title] : "",
       summary: "",
       guidance: "동아리 이름은 학생이 제공했습니다. 소개와 활동 내용은 확인된 정보로 추가해 주세요.",
       updatedAt: "2026.12.17"
