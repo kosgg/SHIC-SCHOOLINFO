@@ -3,6 +3,18 @@
  * 확인된 안내를 작성할 때 summary, guidance, sourceUrl, updatedAt 값을 수정하세요.
  * 학교의 사실 정보를 입력하기 전에는 공식 자료와 출처를 확인해 주세요.
  */
+const makeClubTopics = function (branchId, titles) {
+  return titles.map(function (title, index) {
+    return {
+      id: branchId + "-" + String(index + 1).padStart(2, "0"),
+      title: title,
+      summary: "",
+      guidance: "동아리 이름은 학생이 제공했습니다. 소개와 활동 내용은 확인된 정보로 추가해 주세요.",
+      updatedAt: "2026.12.17"
+    };
+  });
+};
+
 window.SEOHYUN_INFO = {
   updatedAt: "등록 전",
   categories: [
@@ -82,6 +94,7 @@ window.SEOHYUN_INFO = {
       summary: "학사 일정과 교내 행사 정보를 모으는 주제입니다.",
       overview: "연간 학사 일정과 학교에서 안내하는 행사 정보를 확인하기 쉽게 정리하는 가지입니다.",
       sourceUrl: "",
+      childBranchAngle: -Math.PI * 3 / 4,
       updatedAt: "",
       topics: [
         {
@@ -108,13 +121,69 @@ window.SEOHYUN_INFO = {
       summary: "서현고 동아리 정보를 모으는 주제입니다.",
       overview: "동아리별 소개와 활동 정보를 확인할 수 있는 가지입니다.",
       sourceUrl: "",
-      updatedAt: "2026.11.09",
-      topics: [
+      childBranchAngle: Math.PI / 2,
+      siblingOrder: "forward",
+      childGap: 760,
+      updatedAt: "2026.12.17",
+      topics: [],
+      subcategories: [
         {
-          id: "club-shic",
-          title: "SHIC",
-          summary: "바이브 코딩, 파이썬 등을 주로 다루는 동아리예요.",
-          guidance: "바이브 코딩과 파이썬 등을 주로 다루는 동아리입니다. (학생 제공 소개)"
+          id: "club-humanities",
+          number: "03.01",
+          title: "문과",
+          subtitle: "문과 동아리",
+          summary: "문과 동아리를 둘러보세요.",
+          overview: "문과 분야에 속한 동아리와 활동 정보를 확인할 수 있습니다.",
+          sourceUrl: "",
+          branchAngle: Math.PI / 2,
+          siblingOrder: "forward",
+          childLayout: "grid",
+          childColumns: 3,
+          childGap: 220,
+          childRowGap: 210,
+          updatedAt: "2026.12.17",
+          topics: makeClubTopics("club-humanities", [
+            "디베이터스", "하람", "혜윰터", "배움이음", "ILE", "LUCID", "프레임"
+          ])
+        },
+        {
+          id: "club-sciences",
+          number: "03.02",
+          title: "이과",
+          subtitle: "이과 동아리",
+          summary: "이과 동아리를 둘러보세요.",
+          overview: "이과 분야에 속한 동아리와 활동 정보를 확인할 수 있습니다.",
+          sourceUrl: "",
+          branchAngle: Math.PI / 2,
+          siblingOrder: "forward",
+          childLayout: "grid",
+          childColumns: 3,
+          childGap: 220,
+          childRowGap: 210,
+          updatedAt: "2026.12.17",
+          topics: makeClubTopics("club-sciences", [
+            "비비드", "물링", "뉴빈", "벡터", "별한서리", "스펙트라", "파이",
+            "알케미스트", "오펜하이머", "코드블루", "화생방", "TECHNE", "SHIC"
+          ])
+        },
+        {
+          id: "club-arts-sports",
+          number: "03.03",
+          title: "예체능",
+          subtitle: "예체능 동아리",
+          summary: "예체능 동아리를 둘러보세요.",
+          overview: "예술·체육 분야에 속한 동아리와 활동 정보를 확인할 수 있습니다.",
+          sourceUrl: "",
+          branchAngle: Math.PI / 2,
+          siblingOrder: "forward",
+          childLayout: "grid",
+          childColumns: 3,
+          childGap: 220,
+          childRowGap: 210,
+          updatedAt: "2026.12.17",
+          topics: makeClubTopics("club-arts-sports", [
+            "스매싱", "축구부", "DNA", "아우라", "방송부"
+          ])
         }
       ]
     }

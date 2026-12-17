@@ -119,10 +119,14 @@
     const title = document.createElement("span");
     title.className = "node-title";
     title.textContent = node.title;
-    const caption = document.createElement("span");
-    caption.className = "node-caption";
-    caption.textContent = node.subtitle || node.summary;
-    copy.append(title, caption);
+    copy.appendChild(title);
+    const captionText = node.subtitle || node.summary || "";
+    if (captionText) {
+      const caption = document.createElement("span");
+      caption.className = "node-caption";
+      caption.textContent = captionText;
+      copy.appendChild(caption);
+    }
     button.appendChild(copy);
     const childCount = getNodeChildren(node).length;
     if (childCount) {
@@ -319,7 +323,11 @@
       const button = node.id === "home"
         ? mapStage.querySelector('[data-node-id="home"]')
         : branchesLayer.querySelector('[data-node-id="' + node.id + '"]');
-      const size = { width: button ? button.offsetWidth : (node.kind === "category" ? 190 : 156), height: button ? button.offsetHeight : (node.kind === "category" ? 70 : 48) };
+      const nodeScale = Math.max(0.8, 1 - Math.max(0, (node.depth || 1) - 1) * 0.08);
+      const size = {
+        width: button && button.offsetWidth ? button.offsetWidth : 184 * nodeScale,
+        height: button && button.offsetHeight ? button.offsetHeight : 93 * nodeScale
+      };
       dimensions.set(node.id, size);
       return size;
     };
@@ -330,20 +338,83 @@
       const defaultDistance = parent.id === "home"
         ? 295
         : (parent.kind === "category" ? 255 : 225);
-      const siblingGap = 220;
+      const siblingGap = parent.childGap || 220;
+      const branchAngle = parent.id === "home"
+        ? null
+        : (parent.childBranchAngle == null
+          ? (parent.branchAngle == null ? -Math.PI / 2 : parent.branchAngle)
+          : parent.childBranchAngle);
+      let siblingOffsets = children.map(function (_child, index) {
+        return parent.id === "home" ? 0 : (index - (children.length - 1) / 2) * siblingGap;
+      });
+
+      if (parent.id === "activities" && children.length > 1 && children.some(function (child) { return getNodeChildren(child).length > 0; })) {
+        const siblingDirection = parent.siblingOrder === "forward" ? -1 : 1;
+        const normalX = -Math.sin(branchAngle) * siblingDirection;
+        const normalY = Math.cos(branchAngle) * siblingDirection;
+        const projectedHalfSize = function (node) {
+          const size = getDimensions(node);
+          return (Math.abs(normalX) * size.width + Math.abs(normalY) * size.height) / 2;
+        };
+        const groupHalfSizes = children.map(function (child) {
+          const nested = getNodeChildren(child);
+          if (!nested.length) return projectedHalfSize(child);
+          const nestedGap = child.childGap || 220;
+          const nestedColumns = child.childLayout === "grid"
+            ? Math.max(1, Math.min(nested.length, child.childColumns || 3))
+            : nested.length;
+          const nestedHalfSize = ((nestedColumns - 1) * nestedGap) / 2 + Math.max.apply(null, nested.map(projectedHalfSize));
+          return Math.max(projectedHalfSize(child), nestedHalfSize);
+        });
+        const groupGap = 72;
+        const rawOffsets = [0];
+        for (let index = 1; index < children.length; index += 1) {
+          rawOffsets[index] = rawOffsets[index - 1] + groupHalfSizes[index - 1] + groupHalfSizes[index] + groupGap;
+        }
+        const groupCenter = (rawOffsets[0] + rawOffsets[rawOffsets.length - 1]) / 2;
+        siblingOffsets = rawOffsets.map(function (offset) { return offset - groupCenter; });
+      }
+
+      if (parent.childLayout === "grid" && parent.id !== "home") {
+        const columns = Math.max(1, Math.min(children.length, parent.childColumns || 3));
+        const rowGap = parent.childRowGap || defaultDistance;
+        const angle = branchAngle;
+        const directionX = Math.cos(angle);
+        const directionY = Math.sin(angle);
+        const siblingDirection = parent.siblingOrder === "forward" ? -1 : 1;
+        const normalX = -directionY * siblingDirection;
+        const normalY = directionX * siblingDirection;
+        children.forEach(function (child, index) {
+          const row = Math.floor(index / columns);
+          const rowStart = row * columns;
+          const rowLength = Math.min(columns, children.length - rowStart);
+          const column = index - rowStart;
+          const siblingOffset = (column - (rowLength - 1) / 2) * siblingGap;
+          const distance = defaultDistance + row * rowGap;
+          child.branchAngle = angle;
+          positions.set(child.id, [
+            parentPoint[0] + directionX * distance + normalX * siblingOffset,
+            parentPoint[1] + directionY * distance + normalY * siblingOffset
+          ]);
+          setChildrenAlongBranch(child);
+        });
+        return;
+      }
+
       children.forEach(function (child, index) {
         const distance = parent.id === "home"
           ? (child.branchDistance || defaultDistance)
           : defaultDistance;
         const angle = parent.id === "home"
           ? (child.branchAngle == null ? -Math.PI / 2 : child.branchAngle)
-          : (parent.branchAngle == null ? -Math.PI / 2 : parent.branchAngle);
+          : branchAngle;
         const directionX = Math.cos(angle);
         const directionY = Math.sin(angle);
-        const normalX = -directionY;
-        const normalY = directionX;
+        const siblingDirection = parent.siblingOrder === "forward" ? -1 : 1;
+        const normalX = -directionY * siblingDirection;
+        const normalY = directionX * siblingDirection;
         child.branchAngle = angle;
-        const siblingOffset = parent.id === "home" ? 0 : (index - (children.length - 1) / 2) * siblingGap;
+        const siblingOffset = siblingOffsets[index];
         positions.set(child.id, [
           parentPoint[0] + directionX * distance + normalX * siblingOffset,
           parentPoint[1] + directionY * distance + normalY * siblingOffset
@@ -553,26 +624,33 @@
     return { x: node.x + dx * scale, y: node.y + dy * scale };
   }
 
+  function connectPoints(start, end, active) {
+    if (start.x === end.x && start.y === end.y) return;
+    const connector = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    connector.setAttribute("x1", String(start.x));
+    connector.setAttribute("y1", String(start.y));
+    connector.setAttribute("x2", String(end.x));
+    connector.setAttribute("y2", String(end.y));
+    connector.setAttribute("class", "tree-connector" + (active ? " active" : ""));
+    linesSvg.appendChild(connector);
+  }
+
   function connect(source, target, active) {
     const dx = target.x - source.x;
     const dy = target.y - source.y;
-    const start = edgePoint(source, dx, dy);
-    const end = edgePoint(target, -dx, -dy);
-    const length = Math.hypot(end.x - start.x, end.y - start.y);
-    if (!length) return;
-    const angle = Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI;
-    const scale = length / 419;
-    const connector = document.createElementNS("http://www.w3.org/2000/svg", "image");
-    connector.setAttribute("href", "assets/source-elements/web/connector-line.png");
-    connector.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", "assets/source-elements/web/connector-line.png");
-    connector.setAttribute("x", "0");
-    connector.setAttribute("y", "-4.5");
-    connector.setAttribute("width", "419");
-    connector.setAttribute("height", "9");
-    connector.setAttribute("preserveAspectRatio", "none");
-    connector.setAttribute("transform", "translate(" + start.x + " " + start.y + ") rotate(" + angle + ") scale(" + scale + ")");
-    connector.setAttribute("class", "tree-connector" + (active ? " active" : ""));
-    linesSvg.appendChild(connector);
+    connectPoints(edgePoint(source, dx, dy), edgePoint(target, -dx, -dy), active);
+  }
+
+  function connectGrid(parent, parentButton, bounds, isOnSelectedPath) {
+    const children = getNodeChildren(parent.id);
+    if (!children.length) return;
+    const parentCenter = nodeCenter(parentButton, bounds);
+    children.forEach(function (child, index) {
+      const button = branchesLayer.querySelector('[data-node-id="' + child.id + '"]');
+      if (!button || button.classList.contains("is-folded-away") || getComputedStyle(button).display === "none") return;
+      const center = nodeCenter(button, bounds);
+      connect(parentCenter, center, isOnSelectedPath(child.id));
+    });
   }
 
   function drawConnections() {
@@ -596,6 +674,8 @@
     }
     nodeIndex.forEach(function (node) {
       if (node.id === "home" || !node.parentId) return;
+      const parentNode = nodeIndex.get(node.parentId);
+      if (parentNode && parentNode.childLayout === "grid") return;
       const childButton = branchesLayer.querySelector('[data-node-id="' + node.id + '"]');
       const parentButton = node.parentId === "home"
         ? rootButton
@@ -603,6 +683,13 @@
       if (!childButton || !parentButton || childButton.classList.contains("is-folded-away") || parentButton.classList.contains("is-folded-away")) return;
       if (collapsedBranches.has(node.parentId)) return;
       connect(nodeCenter(parentButton, bounds), nodeCenter(childButton, bounds), isOnSelectedPath(node.id));
+    });
+
+    nodeIndex.forEach(function (node) {
+      if (node.childLayout !== "grid" || collapsedBranches.has(node.id)) return;
+      const parentButton = branchesLayer.querySelector('[data-node-id="' + node.id + '"]');
+      if (!parentButton || parentButton.classList.contains("is-folded-away") || getComputedStyle(parentButton).display === "none") return;
+      connectGrid(node, parentButton, bounds, isOnSelectedPath);
     });
   }
 
