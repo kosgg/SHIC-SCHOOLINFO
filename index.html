@@ -10,11 +10,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=20261217-root-logo-clean-state">
+    <link rel="stylesheet" href="styles.css?v=20261217-article-destination-choice">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="content.js?v=20261217-club-node-logos" defer></script>
     <script src="supabase-config.js" defer></script>
-    <script src="app.js?v=20261217-review-description-final" defer></script>
+    <script src="app.js?v=20261217-article-destination-choice" defer></script>
   </head>
   <body>
     <div class="site-shell">
@@ -152,9 +152,14 @@
                   <textarea id="article-body" name="body" rows="6" maxlength="20000" required></textarea>
                   <label for="article-source">출처 링크 <span>(선택)</span></label>
                   <input id="article-source" name="source_url" type="url" placeholder="https://...">
-                  <p class="child-node-note">저장하면 모든 방문자에게 바로 공개돼요.</p>
+                  <input id="article-destination" name="destination" type="hidden" value="">
+                  <div class="article-destination-picker" role="group" aria-label="글을 추가할 위치">
+                    <button class="article-destination-choice" type="button" data-article-destination="description" aria-pressed="false">노드 설명에 추가</button>
+                    <button class="article-destination-choice" type="button" data-article-destination="child" aria-pressed="false">하위 노드로 추가</button>
+                  </div>
+                  <p class="child-node-note" id="article-destination-note" aria-live="polite">추가할 위치를 먼저 선택해 주세요.</p>
                   <div class="article-form-actions">
-                    <button class="save-article-button" type="submit">저장</button>
+                    <button class="save-article-button" id="save-article-button" type="submit" disabled>위치 선택 후 추가</button>
                     <button class="cancel-article-button" id="cancel-article-button" type="button">취소</button>
                   </div>
                 </form>

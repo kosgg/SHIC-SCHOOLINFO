@@ -38,6 +38,10 @@
   const newArticleButton = document.getElementById("new-article-button");
   const newChildNodeButton = document.getElementById("new-child-node-button");
   const articleForm = document.getElementById("article-form");
+  const articleDestinationInput = document.getElementById("article-destination");
+  const articleDestinationNote = document.getElementById("article-destination-note");
+  const articleSaveButton = document.getElementById("save-article-button");
+  const articleDestinationButtons = Array.from(articleForm.querySelectorAll("[data-article-destination]"));
   const childNodeForm = document.getElementById("child-node-form");
   const childNodeParentLabel = document.getElementById("child-node-parent-label");
   const reviewWriteTemplate = document.getElementById("review-write-template");
@@ -1397,7 +1401,30 @@
     articleForm.reset();
     articleForm.hidden = true;
     editingArticleId = null;
+    const childDestinationButton = articleForm.querySelector('[data-article-destination="child"]');
+    if (childDestinationButton) childDestinationButton.hidden = false;
+    setArticleDestination("");
     if (writerTools) writerTools.hidden = !isWriter;
+  }
+
+  function setArticleDestination(destination) {
+    if (articleDestinationInput) articleDestinationInput.value = destination;
+    articleDestinationButtons.forEach(function (button) {
+      button.setAttribute("aria-pressed", String(button.dataset.articleDestination === destination));
+    });
+    if (articleSaveButton) {
+      articleSaveButton.disabled = !destination;
+      articleSaveButton.textContent = destination === "description"
+        ? (editingArticleId ? "노드 설명 수정" : "노드 설명에 추가")
+        : (destination === "child" ? "하위 노드로 추가" : "위치 선택 후 추가");
+    }
+    if (articleDestinationNote) {
+      articleDestinationNote.textContent = destination === "description"
+        ? "현재 노드의 ‘등록된 안내’에 글을 공개합니다."
+        : (destination === "child"
+          ? "제목은 하위 노드 이름, 내용은 노드 안내로 저장해 지도에 바로 추가합니다."
+          : "추가할 위치를 먼저 선택해 주세요.");
+    }
   }
 
   function resetChildNodeEditor() {
@@ -1422,6 +1449,9 @@
     document.getElementById("article-title").value = article ? article.title : "";
     document.getElementById("article-body").value = article ? article.body : "";
     document.getElementById("article-source").value = article ? (article.source_url || "") : "";
+    const childDestinationButton = articleForm.querySelector('[data-article-destination="child"]');
+    if (childDestinationButton) childDestinationButton.hidden = Boolean(article);
+    setArticleDestination(article ? "description" : "");
     writerTools.hidden = true;
     articleForm.hidden = false;
     document.getElementById("article-title").focus();
@@ -1560,6 +1590,11 @@
   }
 
   newArticleButton.addEventListener("click", function () { openArticleEditor(null); });
+  articleForm.addEventListener("click", function (event) {
+    const choice = event.target.closest("[data-article-destination]");
+    if (!choice || choice.hidden) return;
+    setArticleDestination(choice.dataset.articleDestination);
+  });
   document.getElementById("cancel-article-button").addEventListener("click", resetArticleEditor);
   newChildNodeButton.addEventListener("click", openChildNodeEditor);
   document.getElementById("cancel-child-node-button").addEventListener("click", resetChildNodeEditor);
@@ -1621,12 +1656,57 @@
       return;
     }
     if (!supabaseClient) return;
+    const destination = articleDestinationInput.value;
+    if (destination !== "description" && destination !== "child") {
+      showToast("노드 설명과 하위 노드 중 추가할 위치를 선택해 주세요.");
+      return;
+    }
+    const isEditingArticle = Boolean(editingArticleId);
+    if (isEditingArticle && destination !== "description") {
+      showToast("기존 안내 글은 노드 설명에서 수정할 수 있어요.");
+      return;
+    }
     const title = document.getElementById("article-title").value.trim();
     const body = document.getElementById("article-body").value.trim();
     const source = document.getElementById("article-source").value.trim();
     const sourceUrl = source ? safeHttpUrl(source) : null;
     if (source && !sourceUrl) {
       showToast("출처 링크는 http 또는 https 주소를 입력해 주세요.");
+      return;
+    }
+    const submissionButtons = [articleSaveButton].concat(articleDestinationButtons);
+    submissionButtons.forEach(function (button) { button.disabled = true; });
+    if (destination === "child") {
+      if (title.length > 100) {
+        submissionButtons.forEach(function (button) { button.disabled = false; });
+        showToast("하위 노드 이름은 100자까지 입력할 수 있어요.");
+        document.getElementById("article-title").focus();
+        return;
+      }
+      const normalizedBody = body.replace(/\s+/g, " ").trim();
+      const summary = normalizedBody.length > 180
+        ? normalizedBody.slice(0, 179).trimEnd() + "…"
+        : normalizedBody;
+      const parentNodeId = selectedId;
+      const childPayload = {
+        parent_node_id: parentNodeId,
+        title: title,
+        summary: summary,
+        guidance: body,
+        source_url: sourceUrl || null
+      };
+      const childResult = await supabaseClient.from("school_map_nodes").insert(childPayload).select("id").single();
+      if (childResult.error) {
+        submissionButtons.forEach(function (button) { button.disabled = false; });
+        articleSaveButton.disabled = !articleDestinationInput.value;
+        if (["42P01", "PGRST205"].includes(childResult.error.code)) showToast("하위 노드 테이블이 준비되지 않았어요. Supabase의 노드 설정을 확인해 주세요.");
+        else if (childResult.error.code === "42501") showToast("하위 노드 저장 권한을 확인하지 못했어요. Google 로그인 설정을 확인해 주세요.");
+        else showToast("하위 노드를 저장하지 못했어요. 연결과 입력 내용을 확인해 주세요.");
+        return;
+      }
+      resetArticleEditor();
+      showToast("하위 노드를 추가해 지도에 바로 반영했어요.");
+      await loadCustomMapNodes(childResult.data && childResult.data.id);
       return;
     }
     const payload = {
@@ -1636,9 +1716,6 @@
       source_url: sourceUrl,
       published: true
     };
-    const saveButton = articleForm.querySelector('[type="submit"]');
-    const isEditingArticle = Boolean(editingArticleId);
-    saveButton.disabled = true;
     let result;
     if (editingArticleId) {
       result = await supabaseClient.from("school_articles").update(payload).eq("id", editingArticleId);
@@ -1646,15 +1723,16 @@
       payload.author_id = currentUser.id;
       result = await supabaseClient.from("school_articles").insert(payload);
     }
-    saveButton.disabled = false;
     if (result.error) {
+      submissionButtons.forEach(function (button) { button.disabled = false; });
+      articleSaveButton.disabled = !articleDestinationInput.value;
       if (result.error.code === "42501") showToast("글쓰기 권한을 확인하지 못했어요. Google 로그인과 설정을 확인해 주세요.");
       else showToast("저장하지 못했어요. 권한과 연결 설정을 확인해 주세요.");
       return;
     }
     resetArticleEditor();
-    showToast(isEditingArticle ? "안내를 수정해 공개했어요." : "안내를 등록하고 바로 공개했어요.");
-    loadArticles(selectedId);
+    showToast(isEditingArticle ? "노드 설명을 수정해 공개했어요." : "노드 설명에 안내를 추가했어요.");
+    await loadArticles(selectedId);
   });
 
   articleList.addEventListener("click", async function (event) {
