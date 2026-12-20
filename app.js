@@ -1325,9 +1325,19 @@
     }
     if (saveButton) saveButton.disabled = false;
     if (result.error) {
+      console.error("Student review save failed", {
+        code: result.error.code,
+        message: result.error.message,
+        details: result.error.details,
+        hint: result.error.hint,
+        status: status,
+        editingReviewId: editingReviewId
+      });
       if (["42P01", "PGRST205"].includes(result.error.code)) showToast("후기 테이블을 준비해야 해요. Supabase 후기 설정을 실행해 주세요.");
       else if (result.error.code === "42501") showToast("후기 저장 권한을 확인하지 못했어요. Google 로그인과 RLS 설정을 확인해 주세요.");
-      else showToast("후기를 저장하지 못했어요. 입력 길이와 Supabase 연결을 확인해 주세요.");
+      else if (["42703", "PGRST204"].includes(result.error.code)) showToast("Supabase 후기 테이블이 이전 구조예요. 최신 후기 설정 SQL을 실행해 주세요.");
+      else if (result.error.code === "23514") showToast("후기 입력값을 저장할 수 없어요. 제목과 본문 길이를 확인해 주세요.");
+      else showToast("후기를 저장하지 못했어요 (" + (result.error.code || "오류 코드 없음") + "). 다시 시도해 주세요.");
       return;
     }
     if (status === "draft") {
