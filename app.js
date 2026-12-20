@@ -38,6 +38,7 @@
   const newArticleButton = document.getElementById("new-article-button");
   const newChildNodeButton = document.getElementById("new-child-node-button");
   const articleForm = document.getElementById("article-form");
+  const deleteChildNodeButton = document.getElementById("delete-child-node-button");
   const articleDestinationInput = document.getElementById("article-destination");
   const articleDestinationNote = document.getElementById("article-destination-note");
   const articleSaveButton = document.getElementById("save-article-button");
@@ -863,6 +864,10 @@
     const path = getNodePath(node);
     const children = getNodeChildren(node);
 
+    if (deleteChildNodeButton) {
+      deleteChildNodeButton.hidden = !(isWriter && currentUser && node.custom && node.authorId === currentUser.id);
+    }
+
     articlesPanel.hidden = isReviewNode;
     detailMeta.hidden = isReviewNode;
     detailFootnote.hidden = isReviewNode;
@@ -1634,10 +1639,18 @@
     const result = await supabaseClient.from("school_map_nodes").insert(payload).select("id").single();
     saveButton.disabled = false;
     if (result.error) {
+      console.error("School map child-node insert failed", {
+        code: result.error.code,
+        message: result.error.message,
+        details: result.error.details,
+        hint: result.error.hint
+      });
       const missingTable = result.error.code === "42P01" || result.error.code === "PGRST205";
       if (missingTable) showToast("하위 노드 테이블이 아직 없어요. Supabase SQL Editor에서 20261112_add_school_map_nodes.sql을 실행해 주세요.");
       else if (result.error.code === "42501") showToast("글쓰기 권한을 확인하지 못했어요. Google 로그인과 설정을 확인해 주세요.");
-      else showToast("하위 노드를 저장하지 못했어요. 상위 노드와 Supabase 설정을 확인해 주세요.");
+      else if (result.error.code === "23503") showToast("선택한 상위 노드를 Supabase가 아직 인식하지 못해요. 최신 하위 노드 설정 SQL을 실행해 주세요.");
+      else if (["42703", "PGRST204"].includes(result.error.code)) showToast("Supabase 하위 노드 테이블이 이전 구조예요. 최신 하위 노드 설정 SQL을 실행해 주세요.");
+      else showToast("하위 노드를 저장하지 못했어요 (" + (result.error.code || "오류 코드 없음") + "). 다시 시도해 주세요.");
       return;
     }
     childNodeForm.hidden = true;
@@ -1697,11 +1710,19 @@
       };
       const childResult = await supabaseClient.from("school_map_nodes").insert(childPayload).select("id").single();
       if (childResult.error) {
+        console.error("School map child-node insert failed", {
+          code: childResult.error.code,
+          message: childResult.error.message,
+          details: childResult.error.details,
+          hint: childResult.error.hint
+        });
         submissionButtons.forEach(function (button) { button.disabled = false; });
         articleSaveButton.disabled = !articleDestinationInput.value;
         if (["42P01", "PGRST205"].includes(childResult.error.code)) showToast("하위 노드 테이블이 준비되지 않았어요. Supabase의 노드 설정을 확인해 주세요.");
         else if (childResult.error.code === "42501") showToast("하위 노드 저장 권한을 확인하지 못했어요. Google 로그인 설정을 확인해 주세요.");
-        else showToast("하위 노드를 저장하지 못했어요. 연결과 입력 내용을 확인해 주세요.");
+        else if (childResult.error.code === "23503") showToast("선택한 상위 노드를 Supabase가 아직 인식하지 못해요. 최신 하위 노드 설정 SQL을 실행해 주세요.");
+        else if (["42703", "PGRST204"].includes(childResult.error.code)) showToast("Supabase 하위 노드 테이블이 이전 구조예요. 최신 하위 노드 설정 SQL을 실행해 주세요.");
+        else showToast("하위 노드를 저장하지 못했어요 (" + (childResult.error.code || "오류 코드 없음") + "). 다시 시도해 주세요.");
         return;
       }
       resetArticleEditor();
@@ -1752,6 +1773,43 @@
         loadArticles(selectedId);
       }
     }
+  });
+
+  deleteChildNodeButton.addEventListener("click", async function () {
+    const node = nodeIndex.get(selectedId);
+    if (!isWriter || !currentUser || !node || !node.custom || node.authorId !== currentUser.id) return;
+    if (!window.confirm("‘" + node.title + "’ 하위 노드를 삭제할까요? 다른 하위 노드나 안내·후기가 연결되어 있으면 먼저 정리해야 합니다.")) return;
+
+    deleteChildNodeButton.disabled = true;
+    const result = await supabaseClient
+      .from("school_map_nodes")
+      .delete()
+      .eq("id", node.id)
+      .eq("author_id", currentUser.id)
+      .select("id")
+      .maybeSingle();
+    deleteChildNodeButton.disabled = false;
+
+    if (result.error) {
+      console.error("School map child-node delete failed", {
+        code: result.error.code,
+        message: result.error.message,
+        details: result.error.details,
+        hint: result.error.hint
+      });
+      if (result.error.code === "42501") showToast("Supabase에서 하위 노드 삭제 권한 SQL을 먼저 실행해 주세요.");
+      else if (result.error.code === "23503") showToast("하위 노드나 글·후기가 연결되어 있어요. 연결된 항목을 먼저 삭제해 주세요.");
+      else if (["42P01", "PGRST205"].includes(result.error.code)) showToast("Supabase에서 하위 노드 삭제 설정 SQL을 먼저 실행해 주세요.");
+      else showToast("하위 노드를 삭제하지 못했어요 (" + (result.error.code || "오류 코드 없음") + "). 다시 시도해 주세요.");
+      return;
+    }
+    if (!result.data) {
+      showToast("본인이 만든 하위 노드만 삭제할 수 있어요.");
+      return;
+    }
+
+    showToast("하위 노드를 삭제했어요.");
+    await loadCustomMapNodes(node.parentId);
   });
 
   detailCard.addEventListener("input", function (event) {

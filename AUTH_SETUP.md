@@ -5,6 +5,8 @@ Anyone can read published articles without signing in. A verified Google login i
 ## Database setup
 
 - For the existing Supabase project, run `supabase/migrations/20261214_google_users_publish_immediately.sql` in its SQL Editor. It removes writing-window requirements from article and child-node policies, requires new articles to be published, and disables the old schedule RPCs.
+- After child-node support is installed, run `supabase/migrations/20261220_allow_static_map_parent_nodes.sql` if users need to add children beneath existing static nodes such as clubs. It updates parent validation only; it does not change existing rows or write permissions.
+- For child-node deletion, run `supabase/migrations/20261220_allow_own_child_node_deletion.sql`. It allows Google users to delete only their own custom nodes and blocks deleting nodes that still have child nodes, information posts, or reviews attached.
 - The migration retains existing article rows, the old writing settings, and `private.writer_allowlist`; none of the retained settings or allowlist rows control writing.
 - Existing unpublished articles stay private to their authors. Editing and saving one publishes it. New articles cannot be saved as private drafts.
 - For a new project, run `supabase/schema.sql`, which uses the same login-only, instant-publish policy.

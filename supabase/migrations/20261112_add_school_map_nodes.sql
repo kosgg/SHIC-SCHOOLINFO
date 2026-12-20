@@ -27,8 +27,11 @@ begin
     'school-intro', 'school-symbols', 'curriculum', 'contact',
     'library', 'shared-spaces', 'student-support', 'school-map',
     'year-calendar', 'events', 'assessment', 'clubs',
-    'student-council', 'join-activities'
-  ]) then
+    'student-council', 'join-activities',
+    'student-reviews', 'student-reviews-browse',
+    'club-humanities', 'club-sciences', 'club-arts-sports'
+  ])
+    or new.parent_node_id ~ '^club-(humanities-(0[1-7])|sciences-(0[1-9]|1[0-3])|arts-sports-(0[1-5]))$' then
     return new;
   end if;
 
